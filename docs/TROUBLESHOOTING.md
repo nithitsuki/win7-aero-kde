@@ -168,6 +168,43 @@ the session to pick up the new state.
 **Fix:** `10-deps.sh` installs Spectacle. Its desktop file already registers
 `X-KDE-Shortcuts=Print`, so no extra binding is needed.
 
+### Emacs transparency is not blurred
+
+**Symptom:** The Emacs frame has a transparent background and no blur.
+
+**Cause:** Emacs on Wayland (pgtk) does not give KWin a blur region for its
+background.
+
+**Fix:** `50-kde.sh` adds `emacs` to the `WindowClasses` list of the
+`aeroglassblur` effect. The effect blurs the window classes in that list.
+
+`50-kde.sh` adds the class only when `emacs` is in `PATH`. If you installed
+Emacs later, run the KDE step again:
+
+```bash
+ROOT="$PWD" bash scripts/50-kde.sh
+```
+
+Check the value:
+
+```bash
+kreadconfig6 --file kwinrc --group Effect-aeroglassblur --key WindowClasses
+```
+
+The output must contain a line that is exactly `emacs`. Log out and back in if
+the blur does not start.
+
+To disable the blur, remove `emacs` from that key. You can also set
+`BlurMatching` to `false`. `50-kde.sh` writes `BlurMatching=true` and
+`BlurNonMatching=false` on every run. A later installer run turns the blur back
+on and adds `emacs` again.
+
+The same step sets `BlurStrength` to `8`. A weaker blur is hard to see through
+a half-transparent frame. Set it lower if you want a lighter frost.
+
+The generic `blur` effect stays disabled on purpose. Generic `blur` conflicts
+with Aero Glass Blur and blurs the same surfaces twice.
+
 ## Desktop
 
 ### A desktop file asks "Open or Execute?"

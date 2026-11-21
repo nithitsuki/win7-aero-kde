@@ -72,6 +72,16 @@ check "SMOD window decoration" \
     bash -c '[[ "$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library)" == "org.smod.smod" ]]'
 check "Aeroglassblur enabled" \
     bash -c '[[ "$(kreadconfig6 --file kwinrc --group Plugins --key aeroglassblurEnabled)" == true ]]'
+# The Emacs blur entry is optional. Check it only when Emacs is installed, and
+# do not count a missing entry as a failed check.
+if command -v emacs >/dev/null 2>&1; then
+    emacs_classes="$(kread --file kwinrc --group Effect-aeroglassblur \
+        --key WindowClasses 2>/dev/null || true)"
+    case $'\n'"$emacs_classes"$'\n' in
+        *$'\n'emacs$'\n'*) ok "Emacs blur window class" ;;
+        *) warn "Emacs blur window class is missing from the aeroglassblur list" ;;
+    esac
+fi
 check "Screenshot tool (Spectacle)" test -x /usr/bin/spectacle
 check "Windows-key shortcut helper" test -x "$HOME/.local/bin/win7-shortcuts"
 check "Windows-key shortcut autostart" test -f "$HOME/.config/autostart/win7-shortcuts.desktop"

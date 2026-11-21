@@ -81,6 +81,31 @@ done
 kwrite --file kwinrc --group Plugins --key smodpeekscriptEnabled true
 kwrite --file kwinrc --group Plugins --key minimizeallEnabled true
 
+# Emacs on Wayland (pgtk) does not give KWin a blur region for its transparent
+# background. Add Emacs to the list of window classes that Aero Glass Blur
+# blurs.
+if have emacs; then
+    log "Enabling targeted blur for Emacs"
+    emacs_classes="$(kread --file kwinrc --group Effect-aeroglassblur \
+        --key WindowClasses 2>/dev/null || true)"
+    case $'\n'"$emacs_classes"$'\n' in
+        *$'\n'emacs$'\n'*) ;;
+        *)
+            if [[ -n "$emacs_classes" ]]; then
+                emacs_classes="$emacs_classes"$'\n'"emacs"
+            else
+                emacs_classes="emacs"
+            fi
+            kwrite --file kwinrc --group Effect-aeroglassblur --key WindowClasses "$emacs_classes"
+            ;;
+    esac
+    kwrite --file kwinrc --group Effect-aeroglassblur --key BlurMatching true
+    kwrite --file kwinrc --group Effect-aeroglassblur --key BlurNonMatching false
+    # A stronger frost reads as Aero glass under a half-transparent frame.
+    kwrite --file kwinrc --group Effect-aeroglassblur --key BlurStrength 8
+    ok "Aero Glass Blur covers Emacs windows"
+fi
+
 if has_plasma_session; then
     for e in "${ENABLE_EFFECTS[@]}"; do
         qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect "$e" >/dev/null 2>&1 || true
