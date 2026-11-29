@@ -125,9 +125,23 @@ created.
 
 **Fix:** The installer backs up `kdedefaults` and the Kvantum config. It
 records each path that did not exist before the install. The uninstaller now
-restores each path from its own newest backup, removes the recorded paths,
+restores each path from its own oldest backup, removes the recorded paths,
 removes the SDDM file when the installer created it, and applies the previous
 look-and-feel when no backup exists.
+
+Three more defects appeared in the uninstall test:
+
+- AeroThemePlasma's own uninstaller calls `ninja uninstall` for some
+  components. Those build trees have no `uninstall` target, so the shell, the
+  look-and-feel, the Plasma style, the SDDM theme and Kvantum stayed behind.
+  The uninstaller now removes the files from the install manifests that ATP
+  saves, handles manifest entries that are directories, and removes the empty
+  theme directories.
+- The SDDM last-session record still selected the removed session. The
+  uninstaller now drops a record that points at `aerothemeplasma.desktop`.
+- The running session cannot restart plasmashell after its shell package is
+  deleted (`starting invalid corona`). The uninstaller now switches the user
+  manager to the stock shell and restarts the desktop.
 
 ### Smaller corrections
 
@@ -148,6 +162,15 @@ look-and-feel when no backup exists.
 - The currency rows used a 54-pixel pitch and the art uses 55 pixels.
 - `./install.sh --verify-only` no longer asks for install disk space or for
   sudo at the SDDM checks.
+- The uninstaller removed `ctrl:nocaps` only when no backup existed. It now
+  records that the installer added the option, which also covers a re-run
+  whose backup already contains it.
+- `backup_file` keeps the first copy of each path, and uninstall reads the
+  oldest backup. A second run can no longer make the uninstaller restore the
+  converted configuration.
+- The Caps Lock revert used a pipeline that returns 1 when every option is
+  removed. The script stopped there under `pipefail`. It now handles the
+  empty result.
 
 ## Known limits
 

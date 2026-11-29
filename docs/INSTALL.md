@@ -265,12 +265,17 @@ to `~/.local/share/win7-aero/install.log`.
 ./uninstall.sh --purge  # also delete ~/.local/share/win7-aero
 ```
 
-The uninstaller runs AeroThemePlasma's own uninstaller, removes the gadgets and
-Sidebar widgets, the Recycle Bin icon and its updater, the GTK theme and LinVer,
-reinstalls the distro `libplasma`, removes fonts/sounds/cursors, restores the
-most recent configuration backup and restores the SDDM configuration backup.
-The games are removed in the same run; the Wine prefix and saved games are
-kept.
+The uninstaller runs AeroThemePlasma's own uninstaller and then removes the
+files from the manifests that ATP saved, because some of its components have no
+uninstall target. It removes the gadgets and Sidebar widgets, the Recycle Bin
+icon and its updater, the GTK theme and LinVer, reinstalls the distro
+`libplasma`, removes fonts/sounds/cursors, restores each configuration file
+from the first backup that holds it, and restores the SDDM configuration. The
+games are removed in the same run; the Wine prefix and saved games are kept.
+
+Run it from a normal Plasma session when possible. If you run it from the
+AeroThemePlasma session, it switches the running desktop back to the stock
+Plasma shell, because the shell it removes cannot be restarted.
 
 It removes the Recycle Bin desktop file only when it contains the installer
 marker, so a user-created icon with the same name is left alone. Other user

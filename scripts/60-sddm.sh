@@ -16,6 +16,15 @@ fi
 # The SDDM KCM writes root-only files (0600) into this directory, so the
 # backup must run as root; a plain cp fails and aborts the step.
 backup_root_file /etc/sddm.conf.d
+mkdir -p "$STATE_DIR/manifests"
+if [[ ! -e /etc/sddm.conf.d/kde_settings.conf ]]; then
+    printf '%s\n' /etc/sddm.conf.d/kde_settings.conf \
+        >> "$STATE_DIR/manifests/created-paths.txt"
+fi
+if [[ ! -e /var/lib/sddm/state.conf ]]; then
+    printf '%s\n' /var/lib/sddm/state.conf \
+        >> "$STATE_DIR/manifests/created-paths.txt"
+fi
 
 as_root kwriteconfig6 --file /etc/sddm.conf.d/kde_settings.conf \
     --group Theme --key Current sddm-theme-mod

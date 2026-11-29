@@ -97,6 +97,15 @@ backup_root_file() {
     for f in "$@"; do
         [[ -e "$f" ]] || continue
         rel="${f#/}"
+        older=""
+        while IFS= read -r candidate; do
+            [[ "$candidate" == "$BACKUP_DIR" ]] && continue
+            if [[ -e "$candidate$rel" || -L "$candidate$rel" ]]; then
+                older="$candidate"
+                break
+            fi
+        done < <(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' 2>/dev/null | sort)
+        [[ -n "$older" ]] && continue
         as_root mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
         as_root rm -rf "${BACKUP_DIR:?}/$rel"
         as_root cp -a "$f" "$BACKUP_DIR/$rel"

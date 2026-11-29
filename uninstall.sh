@@ -28,8 +28,18 @@ source "$ROOT/lib/common.sh"
 
 [[ $EUID -ne 0 ]] || die "Do not run this as root. Run it as your normal desktop user."
 
-if [[ ${PLASMA_DEFAULT_SHELL:-} == io.gitgud.wackyideas.desktop ]]; then
-    warn "You are currently in the AeroThemePlasma shell. Log into a normal Plasma session before uninstalling."
+running_plasma_shell() {
+    local pid
+    pid="$(pgrep -n -x plasmashell 2>/dev/null || true)"
+    [[ -n "$pid" ]] || return 0
+    tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null \
+        | sed -n 's/^PLASMA_DEFAULT_SHELL=//p'
+}
+
+aero_shell_running=0
+if [[ "$(running_plasma_shell)" == io.gitgud.wackyideas.desktop ]]; then
+    aero_shell_running=1
+    warn "The running desktop uses the AeroThemePlasma shell, which this uninstaller removes."
 fi
 
 cat <<'EOF'
@@ -56,6 +66,85 @@ if [[ -f "$STATE_DIR/src/aerothemeplasma/uninstall.sh" ]]; then
     # the quotes stop tilde expansion, so it creates a literal "~" directory in
     # its working directory and never clears the first-run wizard flag.
     rm -rf "$STATE_DIR/src/aerothemeplasma/~"
+
+    # ATP's uninstaller calls "ninja uninstall" for components that have no
+    # uninstall target. That target does not exist in those build trees, so
+    # parts of the theme stay behind (look-and-feel, shell, Plasma style, SDDM
+    # theme, Kvantum). Its install.sh saved an install manifest for every
+    # component: remove those files directly. Run this before the libplasma
+    # reinstall, so the distro package restores its own files afterwards.
+    log "Removing files listed in the AeroThemePlasma install manifests"
+    # The icon manifest alone has thousands of files. Send them to sudo in
+    # batches: one sudo call per file takes many minutes.
+    atp_batch=()
+    for manifest_file in "$STATE_DIR/src/aerothemeplasma/manifest/"*_install_manifest.txt; do
+        [[ -f "$manifest_file" ]] || continue
+        while IFS= read -r installed; do
+            [[ -n "$installed" ]] || continue
+            case "$installed" in
+                /usr/lib/libplasma*|/usr/include/Plasma*|/usr/lib/cmake/Plasma*|/usr/share/plasma/plasmoids/org.kde.*)
+                    # Distro libplasma files are restored by pacman below.
+                    continue
+                    ;;
+            esac
+            if [[ -d "$installed" ]]; then
+                # plasma_install_package and QML modules are installed as
+                # directories, so the manifest names the directory itself.
+                as_root rm -rf -- "$installed"
+                continue
+            fi
+            atp_batch+=("$installed")
+            if (( ${#atp_batch[@]} >= 200 )); then
+                as_root rm -f -- "${atp_batch[@]}"
+                atp_batch=()
+            fi
+        done < "$manifest_file"
+    done
+    if (( ${#atp_batch[@]} > 0 )); then
+        as_root rm -f -- "${atp_batch[@]}"
+    fi
+
+    # Remove the now-empty theme directories. Skip anything a package owns.
+    remove_atp_path() {
+        local path="$1"
+        [[ -e "$path" || -L "$path" ]] || return 0
+        if pacman -Qo "$path" >/dev/null 2>&1; then
+            return 0
+        fi
+        as_root rm -rf -- "$path"
+    }
+    for path in \
+        /usr/share/plasma/look-and-feel/authui7 \
+        /usr/share/plasma/shells/io.gitgud.wackyideas.desktop \
+        /usr/share/plasma/desktoptheme/Seven-Black \
+        /usr/share/plasma/layout-templates/io.gitgud.wackyideas.taskbar \
+        /usr/share/sddm/themes/sddm-theme-mod \
+        /usr/share/Kvantum/Windows7Aero \
+        /usr/share/aeroshell \
+        "/usr/share/sounds/Windows 7" \
+        "/usr/share/sounds/Windows 7 Heritage" \
+        "/usr/share/sounds/Windows 7 Landscape" \
+        "/usr/share/sounds/Windows 7 Quirky" \
+        "/usr/share/sounds/Windows 7 Raga" \
+        "/usr/share/sounds/Windows 7 Savanna" \
+        "/usr/share/sounds/Windows 7 Sonata" \
+        "/usr/share/icons/Windows 7 Aero" \
+        /usr/share/kwin/scripts/smodpeekscript \
+        /usr/share/kwin/tabbox/thumbnail_aero \
+        /usr/share/kwin/tabbox/flip3d \
+        /usr/share/kwin/effects/aeroshell-thumbnails \
+        /usr/share/kwin/effects/dimscreenaero \
+        /usr/share/kwin/effects/fadingpopupsaero \
+        /usr/share/kwin/effects/loginaero \
+        /usr/share/kwin/effects/smodpeekeffect \
+        /usr/share/kwin/effects/squashaero \
+        /usr/lib/qt6/qml/aeroshell \
+        /usr/lib/qt6/qml/io/gitgud; do
+        remove_atp_path "$path"
+    done
+    for path in /usr/share/plasma/plasmoids/io.gitgud.wackyideas.*; do
+        remove_atp_path "$path"
+    done
 else
     warn "ATP source tree not found; skipping its uninstaller."
 fi
@@ -163,18 +252,18 @@ rm -rf "$HOME/.local/share/sounds/Windows 7 Original"
 
 log "Restoring the configuration files this installer changed"
 
-# Find the newest backup directory that contains a given path. Each path is
-# looked up separately: a re-run or a single step (the docs suggest running
-# scripts/55-desktop-trash.sh by hand) creates a newer backup that only holds a
-# few files, and restoring "the newest directory" would then restore nothing.
-newest_backup_with() {
+# Find the oldest backup directory that contains a given path. backup_file
+# keeps the first copy of each path, so the oldest directory holds the
+# pre-install state. A later run (or a single step run by hand) only adds
+# files that did not exist before, and restoring those is wrong.
+original_backup_with() {
     local rel="$1" candidate
     while IFS= read -r candidate; do
         if [[ -e "$candidate$rel" || -L "$candidate$rel" ]]; then
             printf '%s\n' "$candidate"
             return 0
         fi
-    done < <(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' 2>/dev/null | sort -r)
+    done < <(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' 2>/dev/null | sort)
     return 1
 }
 
@@ -192,7 +281,7 @@ restore_path() {
 
 restore_one() {
     local f="$1" src
-    if src="$(newest_backup_with "$f")"; then
+    if src="$(original_backup_with "$f")"; then
         restore_path "$src" "$f"
         ok "Restored $f"
         return 0
@@ -237,14 +326,30 @@ if restore_one "$HOME/.config/kdedefaults"; then
 fi
 
 # SDDM files are root-owned.
-if src="$(newest_backup_with /etc/sddm.conf.d)"; then
+if src="$(original_backup_with /etc/sddm.conf.d)"; then
+    # The installer creates kde_settings.conf. If the backup does not contain
+    # it, SDDM did not have that file before the install: remove it, or the
+    # greeter keeps selecting the theme that ATP just deleted.
+    if [[ ! -e "$src/etc/sddm.conf.d/kde_settings.conf" ]]; then
+        as_root rm -f /etc/sddm.conf.d/kde_settings.conf
+    fi
     as_root mkdir -p /etc/sddm.conf.d
     as_root cp -a "$src/etc/sddm.conf.d/." /etc/sddm.conf.d/
     ok "Restored /etc/sddm.conf.d"
 fi
-if src="$(newest_backup_with /var/lib/sddm/state.conf)"; then
+if src="$(original_backup_with /var/lib/sddm/state.conf)"; then
     as_root cp -a "$src/var/lib/sddm/state.conf" /var/lib/sddm/state.conf
-    ok "Restored /var/lib/sddm/state.conf"
+    # A backup taken after an older install can still point at the session
+    # that this run removes. Drop it so SDDM falls back to its default.
+    if as_root grep -q 'aerothemeplasma.desktop' /var/lib/sddm/state.conf 2>/dev/null; then
+        as_root rm -f /var/lib/sddm/state.conf
+        warn "Removed the SDDM last-session record (it selected the removed session)."
+    else
+        ok "Restored /var/lib/sddm/state.conf"
+    fi
+elif [[ -e /var/lib/sddm/state.conf ]]; then
+    # No backup: the file did not exist before the install.
+    as_root rm -f /var/lib/sddm/state.conf
 fi
 
 # Files that did not exist before the install were recorded by backup_file.
@@ -266,7 +371,7 @@ fi
 # GTK: when no backup exists the installer created the file. Remove it only if
 # it still selects this theme; the marker proves the step ran.
 if [[ -f "$STATE_DIR/manifests/gtk-config.recorded" ]]; then
-    if ! newest_backup_with "$HOME/.config/gtk-4.0" >/dev/null; then
+    if ! original_backup_with "$HOME/.config/gtk-4.0" >/dev/null; then
         gtk4_src="$STATE_DIR/src/Windows-7-Better/gtk-4.0"
         if [[ -d "$gtk4_src" ]]; then
             log "Removing the GTK4 override files added by the installer"
@@ -279,11 +384,11 @@ if [[ -f "$STATE_DIR/manifests/gtk-config.recorded" ]]; then
             warn "GTK theme source not found; remove the Windows 7 Better files from ~/.config/gtk-4.0 by hand."
         fi
     fi
-    if ! newest_backup_with "$HOME/.config/gtk-3.0/settings.ini" >/dev/null \
+    if ! original_backup_with "$HOME/.config/gtk-3.0/settings.ini" >/dev/null \
         && grep -qx 'gtk-theme-name=Windows-7-Better' "$HOME/.config/gtk-3.0/settings.ini" 2>/dev/null; then
         rm -f "$HOME/.config/gtk-3.0/settings.ini"
     fi
-    if ! newest_backup_with "$HOME/.gtkrc-2.0" >/dev/null \
+    if ! original_backup_with "$HOME/.gtkrc-2.0" >/dev/null \
         && grep -qx 'gtk-theme-name="Windows-7-Better"' "$HOME/.gtkrc-2.0" 2>/dev/null \
         && [[ -z "$(grep -v -e '^gtk-theme-name="Windows-7-Better"$' -e '^$' -e '^gtk-font-name=' "$HOME/.gtkrc-2.0")" ]]; then
         rm -f "$HOME/.gtkrc-2.0"
@@ -299,12 +404,36 @@ if have gsettings && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.des
     fi
 fi
 
+# Caps Lock: with a backup, restore_one() already put the old kxkbrc back.
+# The marker records that this installer added ctrl:nocaps, which also covers a
+# re-run whose only backup already contains the option. Without a backup, the
+# installer created the file.
+capslock_file="$HOME/.config/kxkbrc"
+if [[ -f "$capslock_file" ]] \
+    && { [[ -f "$STATE_DIR/manifests/capslock.manifest" ]] \
+        || ! original_backup_with "$capslock_file" >/dev/null; }; then
+    options="$(kread --file kxkbrc --group Layout --key Options 2>/dev/null || true)"
+    case ",$options," in
+        *,ctrl:nocaps,*)
+            rest="$(printf '%s' "$options" | tr ',' '\n' | grep -vx 'ctrl:nocaps' | paste -sd, - || true)"
+            if [[ -z "$rest" ]]; then
+                rm -f "$capslock_file"
+                ok "Removed the installer-created keyboard config (Caps Lock is Caps Lock again)"
+            else
+                kwrite --file kxkbrc --group Layout --key Options "$rest"
+                ok "Removed ctrl:nocaps from the keyboard options"
+            fi
+            ;;
+    esac
+fi
+
 # Re-apply the previous look-and-feel only when kdedefaults had no backup.
 if [[ $kdedefaults_restored == 0 ]]; then
     prev_lnf="$(awk -F= '$1 == "PREVIOUS_LOOKANDFEEL" { print $2; exit }' \
         "$STATE_DIR/manifests/lnf.manifest" 2>/dev/null || true)"
     if [[ -n "$prev_lnf" && "$prev_lnf" != authui7 \
-        && -f "/usr/share/plasma/look-and-feel/$prev_lnf/metadata.json" ]]; then
+        && ( -f "/usr/share/plasma/look-and-feel/$prev_lnf/metadata.json" \
+            || -f "$HOME/.local/share/plasma/look-and-feel/$prev_lnf/metadata.json" ) ]]; then
         if plasma-apply-lookandfeel -a "$prev_lnf" >>"$LOG_FILE" 2>&1; then
             ok "Re-applied the previous look-and-feel ($prev_lnf)"
         else
@@ -323,6 +452,21 @@ if [[ -x "$ROOT/games/uninstall-games.sh" ]]; then
 fi
 
 refresh_ksycoca
+
+# The running session cannot restart plasmashell once its shell package is
+# gone: plasmashell exits with "starting invalid corona". Switch the user
+# manager to the stock shell and restart it, so the desktop returns to the
+# restored theme now instead of after a logout.
+if [[ $aero_shell_running == 1 ]] && have systemctl; then
+    log "Restarting the desktop with the stock Plasma shell"
+    systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null || true
+    systemctl --user set-environment PLASMA_DEFAULT_SHELL=org.kde.plasma.desktop 2>/dev/null || true
+    if systemctl --user restart plasma-plasmashell.service 2>>"$LOG_FILE"; then
+        ok "The desktop is back on the stock Plasma shell"
+    else
+        warn "Could not restart the desktop. Log out and back in."
+    fi
+fi
 
 if [[ $PURGE == 1 ]]; then
     warn "Deleting $STATE_DIR"
