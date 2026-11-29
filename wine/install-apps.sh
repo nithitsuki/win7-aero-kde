@@ -165,18 +165,51 @@ for d in "$PFX/drive_c/users"/*/; do
   [[ "$(basename "$d")" == Public ]] && continue
   [[ -d "$d/AppData" ]] && { USERDIR="${d%/}"; break; }
 done
+
+# Wine creates Pictures, Documents, ... in the prefix. Move their contents into
+# the user's real folder and replace the prefix folder with a symlink, so a
+# Save As dialog writes where Dolphin shows the file. Earlier versions skipped
+# a non-empty folder, so Paint saved into the prefix and the file was invisible
+# in the user's Pictures.
+link_userdir() {
+  local src="$1" dst="$2" entry name
+  mkdir -p "$dst"
+  if [[ -L "$src" ]]; then
+    return 0
+  fi
+  if [[ -d "$src" ]]; then
+    for entry in "$src"/* "$src"/.[!.]*; do
+      [[ -e "$entry" || -L "$entry" ]] || continue
+      name="$(basename "$entry")"
+      if [[ -e "$dst/$name" || -L "$dst/$name" ]]; then
+        # An empty folder or a link to the same place cannot lose data. Remove
+        # it from the prefix so the folder can become a symlink.
+        if [[ -d "$entry" && ! -L "$entry" && -z "$(ls -A "$entry" 2>/dev/null)" ]]; then
+          rmdir "$entry" 2>/dev/null || true
+        elif [[ -L "$entry" && "$(readlink "$entry")" == "$dst/$name" ]]; then
+          rm -f "$entry"
+        else
+          echo "  note: $dst/$name exists; left $entry in the prefix"
+        fi
+      else
+        mv -- "$entry" "$dst/"
+      fi
+    done
+    if [[ -n "$(ls -A "$src" 2>/dev/null)" ]]; then
+      echo "  note: $src still has files; link it to $dst manually"
+      return 0
+    fi
+    rmdir "$src" 2>/dev/null || return 0
+  elif [[ -e "$src" ]]; then
+    echo "  note: $src is a file; link it to $dst manually"
+    return 0
+  fi
+  ln -s "$dst" "$src"
+}
+
 if [[ -n "$USERDIR" ]]; then
   for name in Desktop Documents Downloads Music Pictures Videos; do
-    src="$USERDIR/$name"; dst="$HOME/$name"
-    mkdir -p "$dst"
-    [[ -L "$src" ]] && continue
-    if [[ ! -e "$src" ]]; then
-      ln -s "$dst" "$src"
-    elif [[ -d "$src" && -z "$(ls -A "$src")" ]]; then
-      rmdir "$src"; ln -s "$dst" "$src"
-    else
-      echo "  note: $src is not empty; link it to $dst manually"
-    fi
+    link_userdir "$USERDIR/$name" "$HOME/$name"
   done
 fi
 

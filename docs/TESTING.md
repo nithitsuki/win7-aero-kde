@@ -178,6 +178,34 @@ Notepad default font, and set the Wine DPI from the session scale. Before this,
 the applications rendered at 96 DPI on a 1.5x desktop, so their text was small
 and aliased.
 
+### Paint saved into the Wine prefix
+
+**Symptom:** Paint saved a picture successfully, but the file did not appear in
+`~/Pictures`.
+
+**Cause:** Wine creates `Pictures`, `Documents` and the other user folders in
+the prefix. The installer linked them to the real folders only when the prefix
+folder was empty. The prefix already had a `Pictures` folder, so the step
+skipped it and the Save As dialog wrote there.
+
+**Fix:** The installer now moves the contents of each prefix folder into the
+real home folder, removes entries that collide or are empty, and replaces the
+folder with a symlink. Paint saves to `~/Pictures` and reopens the file.
+
+The launcher also called `files/bin/winepath`, which Proton does not ship, so
+a path passed from Dolphin stayed in Unix form. It now uses Wine's builtin
+`winepath`.
+
+### WordPad's Font group
+
+The Font group stays empty. WordPad creates its font dialog and the ribbon font
+control through the RichEdit OLE class
+`{d3e34b21-9d75-101a-8c3d-00aa001a1652}`. Wine's builtin `riched20` and
+`msftedit` do not register that class, and the Windows 7 `msftedit.dll` needs
+the native `msls31.dll` (the app aborts on `LssbFDonePresSubline`). The
+default font and the document text render correctly, so this stays a Wine
+limit.
+
 ### Smaller corrections
 
 - `00-preflight.sh` now checks free space on the state directory, not only on

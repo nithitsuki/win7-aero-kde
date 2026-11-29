@@ -73,7 +73,8 @@ args=()
 for a in "$@"; do
     if [ -e "$a" ]; then
         abs="$(readlink -f "$a")"
-        args+=("$("$PROTON_DIR/files/bin/winepath" -w "$abs" 2>/dev/null || printf '%s' "$abs")")
+        # Proton ships no winepath binary. Wine's builtin does the conversion.
+        args+=("$("$PROTON_DIR/files/bin/wine" winepath -w "$abs" 2>/dev/null || printf '%s' "$abs")")
     else
         args+=("$a")
     fi

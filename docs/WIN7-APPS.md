@@ -14,7 +14,7 @@ Working under Proton/Wine 11:
 | Application | Launcher | Notes |
 |---|---|---|
 | Notepad | `win7-notepad` | Opens files passed from Dolphin. Lucida Console 10, like Windows 7 |
-| WordPad | `win7-wordpad` | Native `UIRibbon.dll`, override `uiribbon=n`. The Font group is blank |
+| WordPad | `win7-wordpad` | Native `UIRibbon.dll`, override `uiribbon=n`. The Font group is blank: the ribbon font control needs the RichEdit OLE class, which Wine does not register |
 | Paint | `win7-paint` | Native `UIRibbon.dll`, override `uiribbon=n`. The Text tool blackens the canvas |
 
 Menus and dialogs use Segoe UI: the installer maps Wine's Tahoma to Segoe UI.
@@ -107,6 +107,19 @@ Two defects remain under Wine 11:
 
 These defects come from Wine, not from the extraction. A newer Wine version
 may correct them.
+
+## Files and Save As
+
+Paint, WordPad and Notepad use Wine's user folders. The installer moves the
+contents of `Documents`, `Pictures` and the other Windows folders into the
+real home folders and replaces them with symlinks. A Save As dialog then writes
+to the same folder that Dolphin shows. Without this step Wine created new empty
+folders in the prefix, so a picture saved from Paint was invisible in
+`~/Pictures`.
+
+Saving a PNG from Paint and opening it again with the Paint launcher was
+tested. The launcher converts the Linux path with Wine's builtin `winepath`,
+because Proton ships no `winepath` binary.
 
 ## HiDPI
 
