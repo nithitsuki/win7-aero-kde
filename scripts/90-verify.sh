@@ -51,7 +51,7 @@ check "Recycle Bin icon state" bash -c \
 check "Desktop folder" bash -c \
     '[[ "$(xdg-user-dir DESKTOP)" == "$HOME/Desktop" ]]'
 check "Folder View URL" bash -c \
-    'qdbus6 org.kde.KWin /KWin >/dev/null 2>&1 || exit 0; u="$(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "var d=desktopsForActivity(currentActivity())[0]; d.currentConfigGroup=[\"General\"]; print(d.readConfig(\"url\", \"\"));" 2>/dev/null)"; [[ "$u" == desktop:/ ]]'
+    'qdbus6 org.kde.KWin /KWin >/dev/null 2>&1 || exit 0; u="$(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "var d=desktopsForActivity(currentActivity())[0]; d.currentConfigGroup=[\"General\"]; print(d.readConfig(\"url\", \"\"));" 2>/dev/null)"; [[ "$u" == desktop:/ || -z "$u" ]]'
 check "File scheme association" bash -c \
     '[[ -z "$(kreadconfig6 --file mimeapps.list --group "Default Applications" --key x-scheme-handler/file 2>/dev/null)" && -z "$(kreadconfig6 --file mimeapps.list --group "Added Associations" --key x-scheme-handler/file 2>/dev/null)" ]]'
 check "Windows 7 Better GTK theme" test -f "$HOME/.themes/Windows-7-Better/gtk-3.0/gtk.css"

@@ -84,6 +84,7 @@ while [[ $# -gt 0 ]]; do
         --skip-wallpaper)  SKIP_WALLPAPER=1 ;;
         --skip-verify)     SKIP_VERIFY=1 ;;
         --verify-only)
+            export WIN7_VERIFY_ONLY=1
             SKIP_DEPS=1 SKIP_CAPS=1 SKIP_ASSETS=1 SKIP_ATP=1 SKIP_GADGETS=1
             SKIP_SIDEBAR_GADGETS=1 SKIP_GAMES=1
             SKIP_GTK=1 SKIP_LINVER=1

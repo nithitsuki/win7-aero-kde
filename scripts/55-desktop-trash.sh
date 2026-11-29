@@ -88,7 +88,9 @@ var d = desktopsForActivity(currentActivity())[0];
 d.currentConfigGroup = ["General"];
 print(d.readConfig("url", ""));
 ' 2>>"$LOG_FILE" || true)"
-    if [[ "$url" == "desktop:/" ]]; then
+    # An empty value means the default from main.xml, which is "desktop:/".
+    # Plasma drops the key again when it equals the default, so accept both.
+    if [[ "$url" == "desktop:/" || -z "$url" ]]; then
         return 0
     fi
 
@@ -106,8 +108,8 @@ var d = desktopsForActivity(currentActivity())[0];
 d.currentConfigGroup = ["General"];
 print(d.readConfig("url", ""));
 ' 2>>"$LOG_FILE" || true)"
-    if [[ "$url" == "desktop:/" ]]; then
-        log "Folder View URL set to desktop:/"
+    if [[ "$url" == "desktop:/" || -z "$url" ]]; then
+        log "Folder View URL is desktop:/ (the containment default)"
     else
         warn "Could not set the Folder View URL to desktop:/; log in and re-run this script."
     fi

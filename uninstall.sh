@@ -226,7 +226,14 @@ done
 # the user's kdeglobals. Without putting that back, the desktop keeps Windows 7
 # icons and Seven-Black after uninstall and points at a deleted theme.
 if restore_one "$HOME/.config/kdedefaults"; then
-    kdedefaults_restored=1
+    # An older install (or a run before this backup existed) can only have a
+    # copy of the already-converted layer. Do not restore that.
+    if [[ "$(cat "$HOME/.config/kdedefaults/package" 2>/dev/null)" == authui7 ]]; then
+        warn "The kdedefaults backup is already the Windows 7 layer; applying a clean theme instead."
+        rm -rf "$HOME/.config/kdedefaults"
+    else
+        kdedefaults_restored=1
+    fi
 fi
 
 # SDDM files are root-owned.

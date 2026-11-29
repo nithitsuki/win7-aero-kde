@@ -57,7 +57,7 @@ set_backup_dir() {
 # uninstall can remove it instead of leaving a stale config behind.
 # Example: backup_file "$HOME/.config/kxkbrc" /etc/sddm.conf.d
 backup_file() {
-    local f rel
+    local f rel candidate older
     local created_list="$STATE_DIR/manifests/created-paths.txt"
     set_backup_dir
     mkdir -p "$(dirname "$created_list")"
@@ -67,6 +67,18 @@ backup_file() {
             continue
         fi
         rel="${f#/}"
+        # Keep the first copy of a path. A second installer run would otherwise
+        # back up the already-converted state, and uninstall would restore that
+        # instead of the pre-install configuration.
+        older=""
+        while IFS= read -r candidate; do
+            [[ "$candidate" == "$BACKUP_DIR" ]] && continue
+            if [[ -e "$candidate$rel" || -L "$candidate$rel" ]]; then
+                older="$candidate"
+                break
+            fi
+        done < <(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' 2>/dev/null | sort)
+        [[ -n "$older" ]] && continue
         mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
         rm -rf "${BACKUP_DIR:?}/$rel"
         cp -a "$f" "$BACKUP_DIR/$rel"
@@ -80,7 +92,7 @@ kread()  { kreadconfig6 "$@"; }
 # /etc/sddm.conf.d written by the SDDM KCM with mode 0600). The copy runs
 # through sudo, so a plain user-side cp cannot fail half way through a run.
 backup_root_file() {
-    local f rel
+    local f rel candidate older
     set_backup_dir
     for f in "$@"; do
         [[ -e "$f" ]] || continue
