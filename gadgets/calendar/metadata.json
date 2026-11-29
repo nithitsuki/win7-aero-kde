@@ -12,6 +12,9 @@
             {
                 "Name": "win7-aero-kde contributors"
             }
+        ],
+        "FormFactors": [
+            "desktop"
         ]
     },
     "X-Plasma-API-Minimum-Version": "6.0"

@@ -11,7 +11,10 @@
         "Id": "io.github.win7aero.currency",
         "License": "GPL-3.0-or-later",
         "Name": "Currency",
-        "Version": "1.0"
+        "Version": "1.0",
+        "FormFactors": [
+            "desktop"
+        ]
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "KPackageStructure": "Plasma/Applet"

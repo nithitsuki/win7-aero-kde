@@ -20,8 +20,9 @@ import org.kde.plasma.plasmoid
 PlasmoidItem {
     id: root
 
-    // The two layouts have different native sizes.
-    readonly property int designWidth: viewMode === "double" ? 129 : 130
+    // Both layouts are 130 px wide: calendar_double.png is 130x264 and
+    // calendar_single.png is 130x141. Only the height differs.
+    readonly property int designWidth: 130
     readonly property int designHeight: viewMode === "double" ? 264 : 141
 
     // "double" is the desktop page with a month grid above and a day page
@@ -504,7 +505,10 @@ PlasmoidItem {
                                     anchors.fill: parent
                                     anchors.rightMargin: 2
                                     text: root.weekdayInitial(weekdayHeader.dayOfWeek)
-                                    color: weekdayHeader.todayColumn ? "#ff6400" : "#808080"
+                                    // The original tints the column of
+                                    // the current weekday in the same blue
+                                    // as the today pill.
+                                    color: weekdayHeader.todayColumn ? "#005FB8" : "#808080"
                                     font.pixelSize: 10
                                     font.bold: true
                                     horizontalAlignment: Text.AlignRight
@@ -533,16 +537,20 @@ PlasmoidItem {
                                 width: 16
                                 height: 13
 
-                                Image {
-                                    anchors.fill: parent
+                                // The original marks today with a blue
+                                // rounded pill, not with a picture.
+                                // bg-today.png is a whole 123x127 page (and
+                                // an orange one), so slicing it into a 16x13
+                                // cell smeared its edges; paint the pill
+                                // instead and keep the asset unused.
+                                Rectangle {
                                     visible: dayCell.isToday
-                                    source: "../images/bg-today.png"
-                                    // The source has a dark page edge; the
-                                    // centre is the flat orange cell fill.
-                                    sourceClipRect: Qt.rect(6, 6, 111, 115)
-                                    fillMode: Image.Stretch
-                                    smooth: true
-                                    asynchronous: false
+                                    x: 1
+                                    y: 0
+                                    width: parent.width - 2
+                                    height: parent.height
+                                    radius: 4
+                                    color: "#005FB8"
                                 }
 
                                 Rectangle {
@@ -563,7 +571,10 @@ PlasmoidItem {
                                             return "white"
                                         }
                                         if (dayCell.hovered) {
-                                            return "#ff6400"
+                                            // Subtle hover: a blue number,
+                                            // not the filled pill that
+                                            // marks today.
+                                            return "#005FB8"
                                         }
                                         if (!dayCell.inMonth) {
                                             return "#c0c0c0"

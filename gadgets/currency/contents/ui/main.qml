@@ -407,7 +407,10 @@ PlasmoidItem {
             x: widget.dockedMode ? 0 : 13
             y: widget.dockedMode ? 0 : 15
             width: widget.dockedMode ? 130 : 220
-            height: widget.dockedMode ? 83 : 54 * applet.visibleRows
+            // The slots painted into base-undocked-*.png are 55 px apart
+            // (171 px for two rows, +55 per extra row), so the rows use the
+            // same pitch even though each row is 54 px tall.
+            height: widget.dockedMode ? 83 : 55 * applet.visibleRows
 
             Repeater {
                 model: widget.dockedMode ? 2 : applet.visibleRows
@@ -415,7 +418,7 @@ PlasmoidItem {
                 delegate: Item {
                     id: row
                     x: 0
-                    y: widget.dockedMode ? (index === 0 ? 0 : 27) : index * 54
+                    y: widget.dockedMode ? (index === 0 ? 0 : 27) : index * 55
                     width: rowsPane.width
                     height: 54
 
