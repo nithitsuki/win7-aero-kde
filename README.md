@@ -24,7 +24,7 @@ installs can be removed again.
 | Sidebar gadgets | Picture Puzzle, Calendar, Currency (QML ports) |
 | Recycle Bin | Desktop icon backed by `trash:/` |
 | Command Prompt | Konsole profile with Windows paths and aliases |
-| UAC prompt | `uac-polkit-agent` |
+| UAC prompt | `uac-polkit-agent` (from ATP) |
 | `winver` | LinVer |
 | Login screen | AeroThemePlasma SDDM theme |
 | GTK applications | Windows 7 Better GTK2/3/4 |

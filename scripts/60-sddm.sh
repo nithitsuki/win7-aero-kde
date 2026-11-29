@@ -13,7 +13,9 @@ if [[ ! -f /usr/share/wayland-sessions/aerothemeplasma.desktop ]]; then
     exit 0
 fi
 
-backup_file /etc/sddm.conf.d
+# The SDDM KCM writes root-only files (0600) into this directory, so the
+# backup must run as root; a plain cp fails and aborts the step.
+backup_root_file /etc/sddm.conf.d
 
 as_root kwriteconfig6 --file /etc/sddm.conf.d/kde_settings.conf \
     --group Theme --key Current sddm-theme-mod

@@ -2,18 +2,19 @@
 
 ## Tested reference
 
-Tested configuration, last verified on 2026-11-20.
+Tested configuration, last verified on 2026-11-29.
 
 | Component | Version |
 |---|---|
 | Distribution | Arch Linux (rolling) |
-| Plasma | 6.8.2 |
-| KDE Frameworks | 6.31.0 |
-| Qt | 6.12.0 |
-| KWin | 6.8.2, Wayland |
-| Konsole | 26.08.2 |
-| Spectacle | 6.8.2 |
-| Monitor | 3840×2160 at 2× scale (logical 1920×1080) |
+| Plasma | 6.8.3 |
+| KDE Frameworks | 6.32.0 |
+| Qt | 6.12.1 |
+| KWin | 6.8.3, Wayland |
+| Konsole | 26.08.3 |
+| Spectacle | 6.8.3 |
+| SDDM | 0.21.0 (Qt6 greeter) |
+| Monitor | 2560×1440 at 1.5× scale (logical 1707×960) |
 
 ## Component commits
 

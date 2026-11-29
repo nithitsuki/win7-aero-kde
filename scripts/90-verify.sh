@@ -64,6 +64,7 @@ check "GTK4 theme override" bash -c \
     'test -f "$HOME/.config/gtk-4.0/gtk.css" && test ! -L "$HOME/.config/gtk-4.0/gtk.css"'
 check "LinVer" command -v linver
 check "SDDM theme installed" test -f /usr/share/sddm/themes/sddm-theme-mod/Main.qml
+check "UAC agent installed" test -x /usr/lib/libexec/uac-polkit-agent
 check "KDE icon theme" \
     bash -c '[[ "$(kreadconfig6 --file kdeglobals --group Icons --key Theme)" == "Windows 7 Aero" ]]'
 check "KDE font" \
@@ -85,6 +86,9 @@ fi
 check "Screenshot tool (Spectacle)" test -x /usr/bin/spectacle
 check "Windows-key shortcut helper" test -x "$HOME/.local/bin/win7-shortcuts"
 check "Windows-key shortcut autostart" test -f "$HOME/.config/autostart/win7-shortcuts.desktop"
+check "Run shortcut (Win+R)" test -f "$HOME/.local/share/applications/win7-run.desktop"
+check "Task Manager shortcut (Ctrl+Shift+Esc)" test -f "$HOME/.local/share/applications/win7-task-manager.desktop"
+check "System properties shortcut (Win+Pause)" test -f "$HOME/.local/share/applications/win7-system-properties.desktop"
 check "Stock launcher no longer uses Meta" \
     bash -c '[[ "$(kreadconfig6 --file kglobalshortcutsrc --group plasmashell --key "activate application launcher")" == Alt+F1* ]]'
 check "Command Prompt launcher" test -x "$HOME/.local/bin/cmd"
@@ -97,10 +101,14 @@ check "Extracted cursors" test -d "$STATE_DIR/extracted/cursors"
 check "Harmony wallpaper" bash -c "find '$STATE_DIR/wallpapers' -maxdepth 1 -name 'harmony-*.jpg' | grep -q ."
 
 if command -v sddm >/dev/null 2>&1; then
-    check "SDDM theme selected" \
-        bash -c "sudo kreadconfig6 --file /etc/sddm.conf.d/kde_settings.conf --group Theme --key Current | grep -qx sddm-theme-mod"
-    check "SDDM session selected" \
-        bash -c "sudo grep -q 'aerothemeplasma.desktop' /var/lib/sddm/state.conf"
+    if sudo -n true 2>/dev/null; then
+        check "SDDM theme selected" \
+            bash -c "sudo -n kreadconfig6 --file /etc/sddm.conf.d/kde_settings.conf --group Theme --key Current | grep -qx sddm-theme-mod"
+        check "SDDM session selected" \
+            bash -c "sudo -n grep -q 'aerothemeplasma.desktop' /var/lib/sddm/state.conf"
+    else
+        warn "Skipping the SDDM checks: run --verify-only in a terminal with sudo available."
+    fi
 fi
 
 echo

@@ -196,6 +196,12 @@ class Installer(tk.Tk):
         try:
             if subprocess.run(["sudo", "-n", "true"], stdout=subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL, timeout=10).returncode == 0:
+                # The ATP build alone can take 30 minutes, longer than sudo's
+                # 15-minute timestamp. Keep it alive on this path too; without
+                # it the build stops at a prompt that has no terminal.
+                if getattr(self, "keepalive", None) is None:
+                    self.keepalive = threading.Event()
+                    threading.Thread(target=self._keepalive_loop, daemon=True).start()
                 return dict(os.environ)
         except Exception:
             pass
@@ -262,6 +268,8 @@ class Installer(tk.Tk):
         args = ["bash", INSTALL]
         if not self.games.get():
             args.append("--skip-games")
+        # Options passed alongside --gui, for example --keep-iso.
+        args.extend(os.environ.get("WIN7_GUI_ARGS", "").split())
 
         self.set_busy(True)
         self.install_btn.configure(text="Installing...")

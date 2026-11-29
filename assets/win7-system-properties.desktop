@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=System
+Comment=Open System Information (Windows 7 Win+Pause)
+Exec=kinfocenter
+Icon=computer
+Terminal=false
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Pause
+Categories=System;

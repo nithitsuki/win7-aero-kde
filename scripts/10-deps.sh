@@ -11,9 +11,13 @@ PKGS=(
     plasma-wayland-protocols wayland-protocols plasma5support
     vulkan-headers
     kunitconversion kholidays wimlib
-    gtk3 gtk4
+    gtk3 gtk4 glib2
     kvantum sddm sddm-kcm konsole spectacle
+    # The Windows 7 games play their intro movies through Wine's GStreamer
+    # backend. Without these the game exits before the window appears.
+    gst-plugins-ugly gst-plugins-bad
     7zip aria2 icoutils imagemagick python tk uv
+    xdg-user-dirs
 )
 
 if [[ ${DRY_RUN:-0} == 1 ]]; then

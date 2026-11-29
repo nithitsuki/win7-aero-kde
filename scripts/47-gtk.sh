@@ -12,15 +12,35 @@ DEST="$HOME/.themes/Windows-7-Better"
 THEME="Windows-7-Better"
 REINSTALL_GTK="${REINSTALL_GTK:-0}"
 
+# Follow the KDE font so GTK windows match the Windows 7 look. KDE stores the
+# font as "Segoe UI,9,-1,5,50,0,0,0,0,0"; GTK wants "Segoe UI 9".
+kde_font="$(kread --file kdeglobals --group General --key font 2>/dev/null || true)"
+font_family="${kde_font%%,*}"
+font_size=""
+if [[ -n "$kde_font" ]]; then
+    font_size="$(printf '%s' "$kde_font" | cut -d, -f2)"
+fi
+font_family="${font_family:-Segoe UI}"
+font_size="${font_size:-9}"
+GTK_FONT="$font_family $font_size"
+
 gtk2_selected=0
 grep -q '^gtk-theme-name="Windows-7-Better"' "$HOME/.gtkrc-2.0" 2>/dev/null && gtk2_selected=1
+
+gsettings_selected=1
+if have gsettings && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.desktop.interface; then
+    [[ "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")" == "$THEME" ]] \
+        || gsettings_selected=0
+fi
 
 if [[ -f "$DEST/gtk-3.0/gtk.css" \
     && -f "$HOME/.config/gtk-4.0/gtk.css" \
     && ! -L "$HOME/.config/gtk-4.0/gtk.css" \
     && $gtk2_selected -eq 1 \
+    && $gsettings_selected -eq 1 \
     && "$(kread --file gtk-3.0/settings.ini --group Settings --key gtk-theme-name 2>/dev/null || true)" == "$THEME" \
     && "$(kread --file gtk-4.0/settings.ini --group Settings --key gtk-theme-name 2>/dev/null || true)" == "$THEME" \
+    && "$(kread --file gtk-3.0/settings.ini --group Settings --key gtk-font-name 2>/dev/null || true)" == "$GTK_FONT" \
     && $REINSTALL_GTK -ne 1 ]]; then
     ok "Windows 7 Better GTK theme is already selected; skipping (use --reinstall-gtk to force)"
     exit 0
@@ -90,19 +110,46 @@ cp -a --remove-destination "$SRC/gtk-4.0/." "$HOME/.config/gtk-4.0/"
 
 kwrite --file gtk-3.0/settings.ini --group Settings --key gtk-theme-name "$THEME"
 kwrite --file gtk-4.0/settings.ini --group Settings --key gtk-theme-name "$THEME"
+kwrite --file gtk-3.0/settings.ini --group Settings --key gtk-font-name "$GTK_FONT"
+kwrite --file gtk-4.0/settings.ini --group Settings --key gtk-font-name "$GTK_FONT"
+kwrite --file gtk-3.0/settings.ini --group Settings --key gtk-application-prefer-dark-theme false
+kwrite --file gtk-4.0/settings.ini --group Settings --key gtk-application-prefer-dark-theme false
 kwrite --file gtk-3.0/settings.ini --group Settings --key gtk-decoration-layout "menu:minimize,maximize,close"
 kwrite --file gtk-4.0/settings.ini --group Settings --key gtk-decoration-layout "menu:minimize,maximize,close"
 
-# GTK2 reads ~/.gtkrc-2.0, which is not an INI file.
-if [[ -f "$HOME/.gtkrc-2.0" ]]; then
-    if grep -q '^gtk-theme-name=' "$HOME/.gtkrc-2.0"; then
-        sed -i 's|^gtk-theme-name=.*|gtk-theme-name="Windows-7-Better"|' "$HOME/.gtkrc-2.0"
+# GTK2 reads ~/.gtkrc-2.0, which is not an INI file. Set the font as well:
+# Plasma's GTK sync writes its own font there, and a Segoe UI font is part of
+# the Windows 7 look.
+gtk2_set() {
+    local key="$1" value="$2"
+    if grep -q "^$key=" "$HOME/.gtkrc-2.0" 2>/dev/null; then
+        sed -i "s|^$key=.*|$key=\"$value\"|" "$HOME/.gtkrc-2.0"
     else
-        printf '\ngtk-theme-name="Windows-7-Better"\n' >> "$HOME/.gtkrc-2.0"
+        printf '%s="%s"\n' "$key" "$value" >> "$HOME/.gtkrc-2.0"
     fi
-else
-    printf 'gtk-theme-name="Windows-7-Better"\n' > "$HOME/.gtkrc-2.0"
+}
+touch "$HOME/.gtkrc-2.0"
+gtk2_set gtk-theme-name "$THEME"
+gtk2_set gtk-font-name "$GTK_FONT"
+
+# GNOME/GTK4 applications read GSettings first. Without this the previous
+# GNOME theme (for example adw-gtk3-dark) survives every settings.ini write.
+if have gsettings && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.desktop.interface; then
+    # Remember the pre-install value once so uninstall can restore it.
+    mkdir -p "$STATE_DIR/manifests"
+    if [[ ! -f "$STATE_DIR/manifests/gtk-previous-theme.txt" ]]; then
+        previous_gtk="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")"
+        if [[ -n "$previous_gtk" && "$previous_gtk" != "$THEME" ]]; then
+            printf '%s\n' "$previous_gtk" > "$STATE_DIR/manifests/gtk-previous-theme.txt"
+        fi
+    fi
+    gsettings set org.gnome.desktop.interface gtk-theme "$THEME" 2>/dev/null \
+        || warn "Could not set the GSettings GTK theme"
+    gsettings set org.gnome.desktop.interface font-name "$GTK_FONT" 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface icon-theme "Windows 7 Aero" 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface cursor-theme "aero-drop" 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface color-scheme "prefer-light" 2>/dev/null || true
 fi
 
 refresh_ksycoca
-ok "Windows 7 Better GTK theme installed. Restart GTK apps (including Firefox) to apply it."
+ok "Windows 7 Better GTK theme installed (theme and font: $GTK_FONT). Restart GTK apps to apply it."

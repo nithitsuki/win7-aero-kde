@@ -17,6 +17,16 @@ backup_file \
     "$HOME/.config/kglobalshortcutsrc" \
     "$HOME/.config/plasmashellrc" \
     "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+# Plasma's look-and-feel writes a separate defaults layer (icon theme, Plasma
+# style, widget style, decoration) that overrides kdeglobals. Without a backup
+# the desktop keeps Seven-Black and Windows 7 icons after uninstall.
+backup_file "$HOME/.config/kdedefaults" "$HOME/.config/Kvantum/kvantum.kvconfig"
+mkdir -p "$STATE_DIR/manifests"
+if [[ ! -f "$STATE_DIR/manifests/lnf.manifest" ]]; then
+    previous_lnf="$(kread --file kdeglobals --group KDE --key LookAndFeelPackage 2>/dev/null || true)"
+    printf 'PREVIOUS_LOOKANDFEEL=%s\n' "$previous_lnf" \
+        > "$STATE_DIR/manifests/lnf.manifest"
+fi
 
 if has_plasma_session; then
     plasma-apply-lookandfeel -a authui7 >>"$LOG_FILE" 2>&1 \
@@ -44,7 +54,6 @@ kwrite --file kdeglobals --group General --key menuFont "$FONT"
 kwrite --file kdeglobals --group WM --key activeFont "$FONT"
 kwrite --file kdeglobals --group Icons --key Theme "Windows 7 Aero"
 kwrite --file kdeglobals --group KDE --key widgetStyle kvantum
-kwrite --file kdeglobals --group Sounds --key Theme "Windows 7"
 
 # Plasma and input
 kwrite --file plasmarc --group Theme --key name Seven-Black
@@ -70,6 +79,9 @@ DISABLE_EFFECTS=(
     slidingpopups slidingnotifications dialogparent
     fadingpopups windowaperture
     wobblywindows cube windowview frozenapp overview dimscreen
+    # Leftovers from a previous theme (for example a macOS look) that fight
+    # Aero Glass Blur or paint a second translucent background.
+    forceblur blurplus translucency
 )
 
 for e in "${ENABLE_EFFECTS[@]}"; do

@@ -55,6 +55,7 @@ required=(
     /usr/share/wayland-sessions/aerothemeplasma.desktop
     /usr/share/kwin/scripts/smodpeekscript/metadata.json
     /usr/share/Kvantum/Windows7Aero
+    /usr/lib/libexec/uac-polkit-agent
 )
 missing=()
 for p in "${required[@]}"; do

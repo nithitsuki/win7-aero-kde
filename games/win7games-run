@@ -28,8 +28,9 @@ find_proton() {
     [ ${#cands[@]} -eq 0 ] && return 1
     local stable
     stable=$(printf '%s\n' "${cands[@]}" | grep -E '/Proton [0-9]' | sort -V | tail -1)
-    [ -n "$stable" ] && { printf '%s\n' "$stable"; return 0; }
-    printf '%s\n' "${cands[@]}" | grep -E 'Experimental' | head -1 && return 0
+    if [ -n "$stable" ]; then printf '%s\n' "$stable"; return 0; fi
+    stable=$(printf '%s\n' "${cands[@]}" | grep -E 'Experimental' | head -1 || true)
+    if [ -n "$stable" ]; then printf '%s\n' "$stable"; return 0; fi
     printf '%s\n' "${cands[0]}"
 }
 

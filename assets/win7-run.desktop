@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Run
+Comment=Open the Run dialog (Windows 7 Win+R)
+Exec=krunner
+Icon=system-run
+Terminal=false
+NoDisplay=true
+X-KDE-Shortcuts=Meta+R
+Categories=System;

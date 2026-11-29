@@ -37,8 +37,15 @@ find_proton() {
     [[ ${#cands[@]} -eq 0 ]] && return 1
     local stable
     stable=$(printf '%s\n' "${cands[@]}" | grep -E '/Proton [0-9]' | sort -V | tail -1)
-    [[ -n "$stable" ]] && { printf '%s\n' "$stable"; return 0; }
-    printf '%s\n' "${cands[@]}" | grep -E 'Experimental' | head -1 && return 0
+    if [[ -n "$stable" ]]; then
+        printf '%s\n' "$stable"
+        return 0
+    fi
+    stable=$(printf '%s\n' "${cands[@]}" | grep -E 'Experimental' | head -1 || true)
+    if [[ -n "$stable" ]]; then
+        printf '%s\n' "$stable"
+        return 0
+    fi
     printf '%s\n' "${cands[0]}"
 }
 
@@ -67,11 +74,12 @@ if [[ ! -d "$SRC/Microsoft Games" ]]; then
     exit 0
 fi
 
-PROTON_DIR="$(find_proton)" || {
+PROTON_DIR="$(find_proton || true)"
+if [[ -z "$PROTON_DIR" || ! -x "$PROTON_DIR/files/bin/wine" ]]; then
     warn "No working Proton runtime found; skipping the games."
     warn "Install Proton in Steam and run: ROOT=\"$ROOT\" bash \"$ROOT/scripts/49-games.sh\""
     exit 0
-}
+fi
 export LD_LIBRARY_PATH="$PROTON_DIR/files/lib64:$PROTON_DIR/files/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 # --- Windows prefix -------------------------------------------------------
@@ -84,8 +92,15 @@ if [[ ! -d "$PFX/drive_c" ]]; then
 fi
 
 # The retail games reject Windows 10; a Windows 7 prefix runs them unmodified.
-timeout 30 "$PROTON_DIR/files/bin/wine" winecfg -v win7 >>"$LOG_FILE" 2>&1 \
-    || warn "Could not set the prefix to Windows 7"
+# winecfg needs a display, so a TTY-only run leaves the default for the next
+# graphical run instead of failing.
+if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+    timeout 30 "$PROTON_DIR/files/bin/wine" winecfg -v win7 >>"$LOG_FILE" 2>&1 \
+        || warn "Could not set the prefix to Windows 7"
+else
+    warn "No display; the Wine prefix was not switched to Windows 7."
+    warn "Log in and re-run scripts/49-games.sh once."
+fi
 
 mkdir -p "$SYS32" "$SYSWOW"
 
@@ -158,7 +173,12 @@ for dir in "$GAMES_DEST"/*/; do
 
     if [[ -n "$best" ]]; then
         png="$STATE_DIR/tmp/$slug.png"
-        icotool -x -w "$best_width" -h "$best_width" -o "$png" "$best" 2>/dev/null
+        if ! icotool -x -w "$best_width" -h "$best_width" -o "$png" "$best" 2>/dev/null; then
+            warn "Could not extract the icon for $label; using a theme icon"
+            best=""
+        fi
+    fi
+    if [[ -n "$best" ]]; then
         for size in 256 48 32 16; do
             mkdir -p "$ICON_ROOT/${size}x${size}/apps"
             magick "$png" -resize "${size}x${size}" "$ICON_ROOT/${size}x${size}/apps/win7games-$slug.png"

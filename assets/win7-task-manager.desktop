@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager
+Comment=Open System Monitor (Windows 7 Ctrl+Shift+Esc)
+Exec=plasma-systemmonitor
+Icon=utilities-system-monitor
+Terminal=false
+NoDisplay=true
+X-KDE-Shortcuts=Ctrl+Shift+Esc
+Categories=System;

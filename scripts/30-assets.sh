@@ -61,8 +61,9 @@ else
 fi
 
 log "Extracting install.wim from the ISO"
-7z x -y -o"$WORK" "$ISO" sources/install.wim >>"$LOG_FILE" 2>&1 \
-    || die "Could not extract sources/install.wim"
+# 7-Zip exits 0 even when no member matches, so check the file itself.
+7z x -y -o"$WORK" "$ISO" sources/install.wim >>"$LOG_FILE" 2>&1 || true
+[[ -f "$WIM" ]] || die "Could not extract sources/install.wim from the ISO. The image may be the 32-bit or a modified one."
 
 arch="$(wimlib-imagex info "$WIM" 2>/dev/null | awk -F': *' '/^Architecture:/{print $2; exit}' || true)"
 if [[ -n "$arch" && "$arch" != x86_64 ]]; then

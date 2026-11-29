@@ -13,8 +13,15 @@ log "Preflight checks"
     fi
 }
 
-if ! df -Pk / | awk 'NR==2 { exit ($4 < 10*1024*1024) }'; then
-    die "At least 10 GB free disk space is required."
+# The packages and ATP build go to /, while the ISO, the WIM and the extracted
+# assets go to the state directory. Checking only / passes on a machine with a
+# full /home and then fails in the middle of the 3.3 GB download.
+if ! df -Pk / | awk 'NR==2 { exit ($4 < 5*1024*1024) }'; then
+    die "At least 5 GB free space is required on / for packages and AeroThemePlasma."
+fi
+state_fs="${XDG_DATA_HOME:-$HOME/.local/share}"
+if ! df -Pk "$state_fs" | awk 'NR==2 { exit ($4 < 8*1024*1024) }'; then
+    die "At least 8 GB free space is required on $state_fs for the Windows 7 ISO and extracted assets."
 fi
 
 if ! sudo -n true 2>/dev/null; then

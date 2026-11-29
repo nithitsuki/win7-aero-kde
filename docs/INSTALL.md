@@ -114,14 +114,14 @@ The scripts run in this order:
 | 5 | `40-atp.sh` | AeroThemePlasma install |
 | 6 | `45-gadgets.sh` | Desktop gadgets |
 | 7 | `46-sidebar-gadgets.sh` | Sidebar gadget ports |
-| 8 | `47-gtk.sh` | GTK theme |
-| 9 | `48-linver.sh` | LinVer |
-| 10 | `49-games.sh` | Windows 7 games from the ISO |
-| 11 | `50-kde.sh` | Plasma/KWin configuration |
+| 8 | `48-linver.sh` | LinVer |
+| 9 | `49-games.sh` | Windows 7 games from the ISO |
+| 10 | `50-kde.sh` | Plasma/KWin configuration |
+| 11 | `47-gtk.sh` | GTK theme and fonts (after KDE, see note) |
 | 12 | `55-desktop-trash.sh` | Recycle Bin icon |
 | 13 | `60-sddm.sh` | SDDM theme and session |
 | 14 | `70-konsole.sh` | Command Prompt |
-| 15 | `72-shortcuts.sh` | Meta and PrintScreen |
+| 15 | `72-shortcuts.sh` | Windows key, Run, Task Manager and PrintScreen |
 | 16 | `80-wallpaper.sh` | Harmony wallpaper |
 | 17 | `90-verify.sh` | Final checks |
 
@@ -189,11 +189,29 @@ ROOT="$PWD" bash scripts/55-desktop-trash.sh
 | Key | Action |
 |---|---|
 | **Windows/Meta** | Opens SevenStart |
+| **Win+E** | File manager (Dolphin) |
+| **Win+R** | Run dialog (KRunner) |
+| **Win+I** | Control Panel (System Settings) |
+| **Win+Pause** | System properties (System Information) |
+| **Ctrl+Shift+Esc** | Task Manager (System Monitor) |
+| **Win+D** | Show the desktop |
+| **Win+L** | Lock the screen |
+| **Win+Up / Win+Down** | Maximise / minimise the window |
+| **Win+Left / Win+Right** | Snap the window to the left or right half |
+| **Win+Tab** | Flip3D switcher |
+| **Alt+Tab** | Windows 7 thumbnail switcher |
+| **Win+1 … Win+9** | Activate the matching taskbar entry |
 | **Alt+F1** | Stock application launcher (moved off Meta) |
 | **PrintScreen** | Spectacle |
 | **Shift+Print** | Full desktop |
 | **Meta+Print** | Active window |
 | **Meta+Shift+Print** | Rectangular region |
+
+The Win+E, Win+I, Win+D, Win+L, Win+Left/Right and Win+1…9 bindings are KDE
+defaults. `72-shortcuts.sh` adds Win+R, Win+Pause, Ctrl+Shift+Esc and Win+Tab,
+moves the stock launcher to Alt+F1 so Meta belongs to SevenStart, and changes
+Win+Up/Win+Down from quarter tiling to maximise/minimise (the Windows 7
+behaviour).
 
 ### Command Prompt
 
@@ -202,7 +220,8 @@ Konsole with the Windows 7 console palette, Consolas 12, an 80×25 grid, hidden
 chrome, the `Microsoft Windows [Version 6.1.7601]` banner and Windows-style
 paths.
 
-Aliases: `dir`, `cls`, `copy`, `move`, `del`, `type`, `md`, `rd`, `where`,
+Aliases: `dir`, `cls`, `copy`, `move`, `del`, `erase`, `type`, `md`, `rd`,
+`where`, `explorer`, `notepad`, `help`,
 `ipconfig`, `tasklist`, `taskkill`, `ver`, `vol`, `title`.
 
 ### GTK and winver

@@ -32,15 +32,27 @@ else
 fi
 
 detect_resolution() {
-    local raw mode w h rest
+    local raw mode w h rest best best_area area
     if have kscreen-doctor; then
         raw="$(kscreen-doctor -o 2>/dev/null | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' || true)"
-        mode="$(printf '%s\n' "$raw" | grep -m1 -E 'Modes:.*\*' | grep -oE '[0-9]+x[0-9]+@[0-9.]+[^ ]*\*' | head -1)"
-        if [[ -n "$mode" ]]; then
+        # A multimonitor desktop has one active mode per output. The wallpaper
+        # is one bitmap applied to every screen, so render for the largest
+        # active output instead of always taking the first one.
+        best=""
+        best_area=0
+        for mode in $(printf '%s\n' "$raw" | grep -oE '[0-9]+x[0-9]+@[0-9.]+[^ ]*\*' || true); do
             w="${mode%%x*}"
             rest="${mode#*x}"
             h="${rest%%@*}"
-            printf '%sx%s\n' "$w" "$h"
+            [[ "$w" =~ ^[0-9]+$ && "$h" =~ ^[0-9]+$ ]] || continue
+            area=$((w * h))
+            if (( area > best_area )); then
+                best="${w}x${h}"
+                best_area=$area
+            fi
+        done
+        if [[ -n "$best" ]]; then
+            printf '%s\n' "$best"
             return
         fi
     fi

@@ -1,9 +1,49 @@
 #!/usr/bin/env bash
-# Bind the Windows/Meta key to SevenStart. The stock launcher action moves to
-# Alt+F1 in scripts/72-shortcuts.sh, so it no longer competes for Meta.
+# Apply the Windows 7 global shortcuts that KDE does not provide out of the box.
+#
+# Why this talks to KGlobalAccel instead of editing kglobalshortcutsrc:
+# in Plasma 6.8 the shortcut registry runs inside kwin_wayland and owns the
+# config file. At login plasmashell registers "activate application launcher"
+# with its compiled-in default (Meta+Alt+F1) and rewrites the file; a plain
+# config write loses that race, Meta stays on an action that does nothing in
+# the Aero shell, and SevenStart never opens. The D-Bus call below changes the
+# live registry and the saved value at the same time.
+#
+# KGlobalAccel only accepts an action id of four fields and only changes a
+# shortcut when NoAutoloading (4) is set; without it the call is a no-op that
+# returns the current keys. Both facts are easy to miss, hence the comments.
 set -u
 
-# Wait for plasmashell to answer; autostart can fire before the panel exists.
+KEY_ALT_F1=150994992
+KEY_META_TAB=285212673
+KEY_META_UP=285212691
+KEY_META_DOWN=285212693
+KGA_NO_AUTOLOADING=4
+
+say() { printf '%s\n' "win7-shortcuts: $*" >&2; }
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# kga_set <component> <action> <keys-json>
+# The friendly fields are not used for lookup, but the id must have four
+# elements or the daemon logs "Invalid!" and returns an empty list.
+kga_set() {
+    local component="$1" action="$2" keys="$3" out
+    out="$(gdbus call --session \
+        --dest org.kde.kglobalaccel \
+        --object-path /kglobalaccel \
+        --method org.kde.KGlobalAccel.setShortcut \
+        "['$component', '$action', '$component', '$action']" \
+        "$keys" "$KGA_NO_AUTOLOADING" 2>/dev/null)" || return 1
+    # gdbus prints "([150994992],)" for the accepted keys; an empty "[]" means
+    # the action was not found or the keys were rejected.
+    case "$out" in
+        *"[]"*|"") return 1 ;;
+    esac
+    return 0
+}
+
+# Wait for plasmashell; autostart can fire before the shell answers.
 for _ in $(seq 1 20); do
     if qdbus6 org.kde.plasmashell /PlasmaShell \
         org.kde.PlasmaShell.evaluateScript 'print(1)' >/dev/null 2>&1; then
@@ -12,10 +52,25 @@ for _ in $(seq 1 20); do
     sleep 1
 done
 
-# The panel can exist before its applets are created. Retry until SevenStart is
-# present, otherwise the applet keeps no shortcut and Meta stays unbound.
+# 1. Move the stock launcher action to Alt+F1 so Meta belongs to SevenStart.
+if have gdbus; then
+    if kga_set plasmashell "activate application launcher" "[$KEY_ALT_F1]"; then
+        say "stock application launcher moved to Alt+F1"
+    else
+        say "could not move the stock launcher to Alt+F1 (will retry at next login)"
+    fi
+else
+    say "gdbus is missing; writing kglobalshortcutsrc instead (applies at next login)"
+    kwriteconfig6 --file kglobalshortcutsrc --group plasmashell \
+        --key 'activate application launcher' \
+        'Alt+F1,Alt+F1,Activate Application Launcher' 2>/dev/null || true
+fi
+
+# 2. Bind Meta to SevenStart. The panel can exist before its applets do, so
+#    retry until the widget is there; otherwise Meta stays unbound.
+found=0
 for _ in $(seq 1 30); do
-    found="$(qdbus6 org.kde.plasmashell /PlasmaShell \
+    bound="$(qdbus6 org.kde.plasmashell /PlasmaShell \
         org.kde.PlasmaShell.evaluateScript '
             var n = 0;
             var ps = panels();
@@ -30,14 +85,31 @@ for _ in $(seq 1 30); do
             }
             print(n);
         ' 2>/dev/null || true)"
-    [[ "$found" =~ [1-9] ]] && break
+    if [[ "$bound" =~ ^[1-9][0-9]*$ ]]; then
+        found=1
+        break
+    fi
     sleep 1
 done
+if [[ "$found" == 1 ]]; then
+    say "Meta opens SevenStart"
+else
+    say "SevenStart did not appear; Meta will be bound at the next login"
+fi
 
-# Do not unregister the stock "activate application launcher" action. An
-# unregister makes KGlobalAccel rewrite kglobalshortcutsrc from memory 500 ms
-# later, which drops the Alt+F1 binding that scripts/72-shortcuts.sh writes.
-# The config moves that action to Alt+F1 after the next login, so it no longer
-# competes for Meta.
+# 3. Windows 7 window keys. KDE's defaults differ: Meta+Tab is the plain
+#    switcher (Flip3D is unused), and Meta+Up/Down tile instead of
+#    maximising and minimising.
+if have gdbus; then
+    kga_set kwin "Walk Through Windows Alternative" "[$KEY_META_TAB]" \
+        || say "could not bind Meta+Tab to the Flip3D switcher"
+    kga_set kwin "Window Maximize" "[$KEY_META_UP]" \
+        || say "could not bind Meta+Up to maximise"
+    kga_set kwin "Window Minimize" "[$KEY_META_DOWN]" \
+        || say "could not bind Meta+Down to minimise"
+    # Free the old bindings so the two actions do not fight over the keys.
+    kga_set kwin "Window Quick Tile Top" "[]" || true
+    kga_set kwin "Window Quick Tile Bottom" "[]" || true
+fi
 
 exit 0

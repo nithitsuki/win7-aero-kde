@@ -40,13 +40,13 @@ configured near the end. Each step remains independently skippable.
 | Segoe UI, Tahoma and friends | Fonts extracted from `install.wim` | `30-assets` |
 | Startup, logon and notification sounds | Windows 7 sound scheme from the ISO, selected in KDE | `30-assets`, `50-kde` |
 | Aero cursors | Aero cursor theme (`aero-drop`) | `40-atp`, `50-kde` |
-| Shell icons | AeroThemePlasma icon theme (`Seven-Black`) | `40-atp`, `50-kde` |
+| Shell icons | AeroThemePlasma icon theme (`Windows 7 Aero`) | `40-atp`, `50-kde` |
 | Harmony wallpaper | Cover-cropped to the monitor's native mode | `80-wallpaper` |
 | Desktop gadgets | AeroShell Clock/CPU/Notes/RSS/Slideshow | `45-gadgets` |
 | Sidebar gadgets | QML ports of Picture Puzzle, Calendar, Currency | `46-sidebar-gadgets` |
 | Recycle Bin | Desktop icon backed by `trash:/` and a path unit | `55-desktop-trash` |
 | Command Prompt | Konsole profile, palette, banner and aliases | `70-konsole` |
-| UAC prompt | `uac-polkit-agent` | `40-atp` |
+| UAC prompt | `uac-polkit-agent` (built and installed by ATP) | `40-atp` |
 | `winver` dialog | LinVer | `48-linver` |
 | Login screen | ATP SDDM theme | `60-sddm` |
 | GTK applications | Windows 7 Better GTK2/3/4 theme | `47-gtk` |

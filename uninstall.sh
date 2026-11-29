@@ -52,9 +52,14 @@ fi
 if [[ -f "$STATE_DIR/src/aerothemeplasma/uninstall.sh" ]]; then
     log "Running AeroThemePlasma uninstaller"
     ( cd "$STATE_DIR/src/aerothemeplasma" && bash uninstall.sh ) || warn "ATP uninstaller returned an error"
+    # ATP's uninstaller writes kwriteconfig6 --file "~/.config/aerothemeplasmarc";
+    # the quotes stop tilde expansion, so it creates a literal "~" directory in
+    # its working directory and never clears the first-run wizard flag.
+    rm -rf "$STATE_DIR/src/aerothemeplasma/~"
 else
     warn "ATP source tree not found; skipping its uninstaller."
 fi
+rm -f "$HOME/.config/aerothemeplasmarc"
 
 log "Reinstalling the distro libplasma package"
 as_root pacman -S --noconfirm libplasma || warn "Could not reinstall libplasma; do it manually."
@@ -148,15 +153,20 @@ rm -f \
     "$HOME/.local/share/konsole/Win7CMD.colorscheme" \
     "$HOME/.local/share/applications/cmd.desktop" \
     "$HOME/.local/share/icons/hicolor/scalable/apps/win7-cmd.svg" \
+    "$HOME/.local/share/applications/win7-run.desktop" \
+    "$HOME/.local/share/applications/win7-task-manager.desktop" \
+    "$HOME/.local/share/applications/win7-system-properties.desktop" \
     "$HOME/.config/autostart/atp-wallpaper.desktop" \
     "$HOME/.config/autostart/win7-shortcuts.desktop"
 rm -rf "$HOME/.config/win7-cmd"
 rm -rf "$HOME/.local/share/sounds/Windows 7 Original"
 
-log "Restoring the most recent config backup"
+log "Restoring the configuration files this installer changed"
 
-# Find the newest backup directory that contains a given path. Empty backup
-# directories from --verify-only are skipped by requiring the path to exist.
+# Find the newest backup directory that contains a given path. Each path is
+# looked up separately: a re-run or a single step (the docs suggest running
+# scripts/55-desktop-trash.sh by hand) creates a newer backup that only holds a
+# few files, and restoring "the newest directory" would then restore nothing.
 newest_backup_with() {
     local rel="$1" candidate
     while IFS= read -r candidate; do
@@ -180,61 +190,75 @@ restore_path() {
     fi
 }
 
-latest=""
-if [[ -d "$BACKUP_ROOT" ]]; then
-    # --verify-only creates an empty backup directory; skip directories that
-    # contain no files or symlinks rather than restoring nothing.
-    while IFS= read -r candidate; do
-        if [[ -n "$(find "$candidate" \( -type f -o -type l \) -print -quit 2>/dev/null)" ]]; then
-            latest="$candidate"
-            break
-        fi
-    done < <(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' 2>/dev/null | sort -r)
-fi
-if [[ -n "$latest" && -d "$latest" ]]; then
-    for f in \
-        "$HOME/.config/kxkbrc" \
-        "$HOME/.config/kdeglobals" \
-        "$HOME/.config/kwinrc" \
-        "$HOME/.config/plasmarc" \
-        "$HOME/.config/kcminputrc" \
-        "$HOME/.config/ksplashrc" \
-        "$HOME/.config/kglobalshortcutsrc" \
-        "$HOME/.config/plasmashellrc" \
-        "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; do
-        if [[ -e "$latest$f" || -L "$latest$f" ]]; then
-            restore_path "$latest" "$f"
-        fi
-    done
-    if [[ -d "$latest/etc/sddm.conf.d" ]]; then
-        as_root cp -a "$latest/etc/sddm.conf.d/." /etc/sddm.conf.d/
+restore_one() {
+    local f="$1" src
+    if src="$(newest_backup_with "$f")"; then
+        restore_path "$src" "$f"
+        ok "Restored $f"
+        return 0
     fi
-    if [[ -f "$latest/var/lib/sddm/state.conf" ]]; then
-        as_root cp -a "$latest/var/lib/sddm/state.conf" /var/lib/sddm/state.conf
-    fi
-    ok "Restored configs from $latest"
-else
-    warn "No backup directory found; configs were left as-is."
-fi
+    return 1
+}
 
-# GTK settings are written later in the run than the KDE configs, so the newest
-# backup may not contain them. Restore each path from the newest backup that has
-# it. If no backup has ~/.config/gtk-4.0, that directory did not exist before
-# the install; remove the files the GTK step added instead of leaving them.
+kdedefaults_restored=0
 for f in \
+    "$HOME/.config/kxkbrc" \
+    "$HOME/.config/kdeglobals" \
+    "$HOME/.config/kwinrc" \
+    "$HOME/.config/plasmarc" \
+    "$HOME/.config/kcminputrc" \
+    "$HOME/.config/ksplashrc" \
+    "$HOME/.config/kglobalshortcutsrc" \
+    "$HOME/.config/plasmashellrc" \
+    "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" \
+    "$HOME/.config/mimeapps.list" \
+    "$HOME/.config/user-dirs.dirs" \
+    "$HOME/Desktop/Recycle Bin.desktop" \
+    "$HOME/.config/Kvantum/kvantum.kvconfig" \
     "$HOME/.config/gtk-3.0/settings.ini" \
     "$HOME/.config/gtk-4.0" \
     "$HOME/.gtkrc-2.0"; do
-    if gtk_src="$(newest_backup_with "$f")"; then
-        restore_path "$gtk_src" "$f"
-        ok "Restored $f from $gtk_src"
-    fi
+    restore_one "$f" || true
 done
 
-# When there is no backup, only remove files if the GTK step recorded that it
-# ran. Without the marker the user already had Windows-7-Better selected, so
-# these files are theirs and must be left alone.
-if [[ -f "$STATE_DIR/manifests/gtk-config.recorded" && -d "$BACKUP_ROOT" ]]; then
+# Plasma's look-and-feel engine keeps the icon theme, Plasma style, widget
+# style and decoration in ~/.config/kdedefaults, a separate layer that wins over
+# the user's kdeglobals. Without putting that back, the desktop keeps Windows 7
+# icons and Seven-Black after uninstall and points at a deleted theme.
+if restore_one "$HOME/.config/kdedefaults"; then
+    kdedefaults_restored=1
+fi
+
+# SDDM files are root-owned.
+if src="$(newest_backup_with /etc/sddm.conf.d)"; then
+    as_root mkdir -p /etc/sddm.conf.d
+    as_root cp -a "$src/etc/sddm.conf.d/." /etc/sddm.conf.d/
+    ok "Restored /etc/sddm.conf.d"
+fi
+if src="$(newest_backup_with /var/lib/sddm/state.conf)"; then
+    as_root cp -a "$src/var/lib/sddm/state.conf" /var/lib/sddm/state.conf
+    ok "Restored /var/lib/sddm/state.conf"
+fi
+
+# Files that did not exist before the install were recorded by backup_file.
+# Remove exactly those, so a config the user already had is never touched.
+if [[ -f "$STATE_DIR/manifests/created-paths.txt" ]]; then
+    while IFS= read -r created; do
+        [[ -n "$created" ]] || continue
+        case "$created" in
+            "$HOME"/*|/etc/sddm.conf.d/*|/var/lib/sddm/state.conf)
+                if [[ -e "$created" || -L "$created" ]]; then
+                    rm -f -- "$created" 2>/dev/null || true
+                fi
+                ;;
+        esac
+    done < <(sort -u "$STATE_DIR/manifests/created-paths.txt")
+    ok "Removed configuration files that did not exist before the install"
+fi
+
+# GTK: when no backup exists the installer created the file. Remove it only if
+# it still selects this theme; the marker proves the step ran.
+if [[ -f "$STATE_DIR/manifests/gtk-config.recorded" ]]; then
     if ! newest_backup_with "$HOME/.config/gtk-4.0" >/dev/null; then
         gtk4_src="$STATE_DIR/src/Windows-7-Better/gtk-4.0"
         if [[ -d "$gtk4_src" ]]; then
@@ -242,24 +266,47 @@ if [[ -f "$STATE_DIR/manifests/gtk-config.recorded" && -d "$BACKUP_ROOT" ]]; the
             while IFS= read -r -d '' entry; do
                 rm -rf -- "${HOME:?}/.config/gtk-4.0/${entry#"$gtk4_src"/}"
             done < <(find "$gtk4_src" -mindepth 1 -maxdepth 1 -print0)
-            # settings.ini is written by the installer, not shipped with the theme.
             rm -f "$HOME/.config/gtk-4.0/settings.ini"
             rmdir "$HOME/.config/gtk-4.0" 2>/dev/null || true
         elif [[ -d "$HOME/.config/gtk-4.0" ]]; then
             warn "GTK theme source not found; remove the Windows 7 Better files from ~/.config/gtk-4.0 by hand."
         fi
     fi
-
-    # Same for the GTK3 settings file and ~/.gtkrc-2.0: no backup means the
-    # installer created them, so remove them if they still select this theme.
     if ! newest_backup_with "$HOME/.config/gtk-3.0/settings.ini" >/dev/null \
         && grep -qx 'gtk-theme-name=Windows-7-Better' "$HOME/.config/gtk-3.0/settings.ini" 2>/dev/null; then
         rm -f "$HOME/.config/gtk-3.0/settings.ini"
     fi
     if ! newest_backup_with "$HOME/.gtkrc-2.0" >/dev/null \
         && grep -qx 'gtk-theme-name="Windows-7-Better"' "$HOME/.gtkrc-2.0" 2>/dev/null \
-        && [[ -z "$(grep -v -e '^gtk-theme-name="Windows-7-Better"$' -e '^$' "$HOME/.gtkrc-2.0")" ]]; then
+        && [[ -z "$(grep -v -e '^gtk-theme-name="Windows-7-Better"$' -e '^$' -e '^gtk-font-name=' "$HOME/.gtkrc-2.0")" ]]; then
         rm -f "$HOME/.gtkrc-2.0"
+    fi
+fi
+
+# Put the previous GTK theme back in GSettings when it was recorded.
+if have gsettings && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.desktop.interface; then
+    previous_gtk="$(cat "$STATE_DIR/manifests/gtk-previous-theme.txt" 2>/dev/null || true)"
+    if [[ -n "$previous_gtk" ]]; then
+        gsettings set org.gnome.desktop.interface gtk-theme "$previous_gtk" 2>/dev/null \
+            && ok "Restored the GSettings GTK theme ($previous_gtk)" || true
+    fi
+fi
+
+# Re-apply the previous look-and-feel only when kdedefaults had no backup.
+if [[ $kdedefaults_restored == 0 ]]; then
+    prev_lnf="$(awk -F= '$1 == "PREVIOUS_LOOKANDFEEL" { print $2; exit }' \
+        "$STATE_DIR/manifests/lnf.manifest" 2>/dev/null || true)"
+    if [[ -n "$prev_lnf" && "$prev_lnf" != authui7 \
+        && -f "/usr/share/plasma/look-and-feel/$prev_lnf/metadata.json" ]]; then
+        if plasma-apply-lookandfeel -a "$prev_lnf" >>"$LOG_FILE" 2>&1; then
+            ok "Re-applied the previous look-and-feel ($prev_lnf)"
+        else
+            warn "Could not re-apply $prev_lnf; choose a theme in System Settings."
+        fi
+    elif [[ -f /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/metadata.json ]]; then
+        plasma-apply-lookandfeel -a org.kde.breeze.desktop >>"$LOG_FILE" 2>&1 \
+            && ok "Applied the Breeze look-and-feel" \
+            || warn "Choose a global theme in System Settings to replace the Windows 7 one."
     fi
 fi
 

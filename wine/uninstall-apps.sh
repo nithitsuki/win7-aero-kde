@@ -3,7 +3,7 @@
 # The Wine prefix and the shared user folders are left in place.
 set -euo pipefail
 
-PFX="$HOME/.win7games-proton/pfx"
+PFX="${WIN7_PREFIX:-$HOME/.win7games-proton/pfx}"
 APPDIR="$PFX/drive_c/Program Files/Windows 7 Apps"
 BINDIR="$HOME/.local/bin"
 APPS_DESKTOP="$HOME/.local/share/applications"

@@ -63,6 +63,8 @@ Environment:
 EOF
 }
 
+ORIGINAL_ARGS=("$@")
+
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --skip-deps)       SKIP_DEPS=1 ;;
@@ -104,7 +106,15 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ $GUI == 1 ]]; then
+    # Forward every option except --gui, so "--gui --keep-iso" behaves the
+    # same as the terminal installer.
+    gui_args=()
+    for arg in "${ORIGINAL_ARGS[@]}"; do
+        [[ "$arg" == --gui ]] && continue
+        gui_args+=("$arg")
+    done
     export WIN7_GUI_SKIP_GAMES="$SKIP_GAMES"
+    export WIN7_GUI_ARGS="${gui_args[*]:-}"
     exec "$ROOT/gui/win7-installer"
 fi
 
@@ -172,10 +182,14 @@ run 00-preflight.sh
 [[ $SKIP_ATP       == 1 ]] || run 40-atp.sh
 [[ $SKIP_GADGETS   == 1 ]] || run 45-gadgets.sh
 [[ $SKIP_SIDEBAR_GADGETS == 1 ]] || run 46-sidebar-gadgets.sh
-[[ $SKIP_GTK       == 1 ]] || run 47-gtk.sh
 [[ $SKIP_LINVER    == 1 ]] || run 48-linver.sh
 [[ $SKIP_GAMES     == 1 ]] || run 49-games.sh
 [[ $SKIP_KDE       == 1 ]] || run 50-kde.sh
+# GTK deliberately runs after the KDE step: applying the look-and-feel writes
+# the icon theme, cursor and font into ~/.gtkrc-2.0 and the GTK settings.ini
+# files through Plasma's GTK synchroniser. Running the GTK theme first loses
+# that write and leaves GTK2 on the previous theme.
+[[ $SKIP_GTK       == 1 ]] || run 47-gtk.sh
 [[ $SKIP_TRASH     == 1 ]] || run 55-desktop-trash.sh
 [[ $SKIP_SDDM      == 1 ]] || run 60-sddm.sh
 [[ $SKIP_KONSOLE   == 1 ]] || run 70-konsole.sh

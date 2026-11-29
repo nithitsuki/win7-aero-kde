@@ -10,6 +10,7 @@ set -euo pipefail
 : "${BACKUP_ROOT:=$STATE_DIR/backups}"
 : "${LOG_FILE:=$STATE_DIR/install.log}"
 : "${DRY_RUN:=0}"
+export STATE_DIR CACHE_DIR BACKUP_ROOT LOG_FILE
 
 mkdir -p "$STATE_DIR" "$CACHE_DIR" "$BACKUP_ROOT"
 touch "$LOG_FILE"
@@ -52,12 +53,19 @@ set_backup_dir() {
 }
 
 # Copy each path into a timestamped backup tree that mirrors the filesystem.
+# A path that does not exist yet is recorded as created by the installer, so
+# uninstall can remove it instead of leaving a stale config behind.
 # Example: backup_file "$HOME/.config/kxkbrc" /etc/sddm.conf.d
 backup_file() {
     local f rel
+    local created_list="$STATE_DIR/manifests/created-paths.txt"
     set_backup_dir
+    mkdir -p "$(dirname "$created_list")"
     for f in "$@"; do
-        [[ -e "$f" ]] || continue
+        if [[ ! -e "$f" && ! -L "$f" ]]; then
+            printf '%s\n' "$f" >> "$created_list"
+            continue
+        fi
         rel="${f#/}"
         mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
         rm -rf "${BACKUP_DIR:?}/$rel"
@@ -67,6 +75,21 @@ backup_file() {
 
 kwrite() { kwriteconfig6 "$@"; }
 kread()  { kreadconfig6 "$@"; }
+
+# Same as backup_file, but for root-only paths (for example an
+# /etc/sddm.conf.d written by the SDDM KCM with mode 0600). The copy runs
+# through sudo, so a plain user-side cp cannot fail half way through a run.
+backup_root_file() {
+    local f rel
+    set_backup_dir
+    for f in "$@"; do
+        [[ -e "$f" ]] || continue
+        rel="${f#/}"
+        as_root mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
+        as_root rm -rf "${BACKUP_DIR:?}/$rel"
+        as_root cp -a "$f" "$BACKUP_DIR/$rel"
+    done
+}
 
 has_plasma_session() {
     have qdbus6 && qdbus6 org.kde.KWin /KWin >/dev/null 2>&1

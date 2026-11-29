@@ -14,7 +14,7 @@ WIM_INDEX="${WIN7_WIM_INDEX:-1}"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 WORK="${XDG_CACHE_HOME:-$HOME/.cache}/win7apps"
-PFX="$HOME/.win7games-proton/pfx"
+PFX="${WIN7_PREFIX:-$HOME/.win7games-proton/pfx}"
 APPDIR="$PFX/drive_c/Program Files/Windows 7 Apps"
 BINDIR="$HOME/.local/bin"
 APPS_DESKTOP="$HOME/.local/share/applications"
@@ -42,8 +42,9 @@ find_proton() {
   [[ ${#cands[@]} -eq 0 ]] && return 1
   local stable
   stable=$(printf '%s\n' "${cands[@]}" | grep -E '/Proton [0-9]' | sort -V | tail -1)
-  [[ -n "$stable" ]] && { printf '%s\n' "$stable"; return 0; }
-  printf '%s\n' "${cands[@]}" | grep -E 'Experimental' | head -1 && return 0
+  if [[ -n "$stable" ]]; then printf '%s\n' "$stable"; return 0; fi
+  stable=$(printf '%s\n' "${cands[@]}" | grep -E 'Experimental' | head -1 || true)
+  if [[ -n "$stable" ]]; then printf '%s\n' "$stable"; return 0; fi
   printf '%s\n' "${cands[0]}"
 }
 

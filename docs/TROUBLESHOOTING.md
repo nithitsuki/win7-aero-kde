@@ -195,12 +195,13 @@ The output must contain a line that is exactly `emacs`. Log out and back in if
 the blur does not start.
 
 To disable the blur, remove `emacs` from that key. You can also set
-`BlurMatching` to `false`. `50-kde.sh` writes `BlurMatching=true` and
-`BlurNonMatching=false` on every run. A later installer run turns the blur back
-on and adds `emacs` again.
+`BlurMatching` to `false`. When Emacs is installed, `50-kde.sh` writes
+`BlurMatching=true`, `BlurNonMatching=false` and `BlurStrength=8`; a later
+installer run turns the blur back on and adds `emacs` again. On a machine
+without Emacs the step leaves those keys alone.
 
-The same step sets `BlurStrength` to `8`. A weaker blur is hard to see through
-a half-transparent frame. Set it lower if you want a lighter frost.
+`BlurStrength` is `8` because a weaker blur is hard to see through a
+half-transparent frame. Set it lower if you want a lighter frost.
 
 The generic `blur` effect stays disabled on purpose. Generic `blur` conflicts
 with Aero Glass Blur and blurs the same surfaces twice.
@@ -412,7 +413,7 @@ their Direct3D scene under Wine 11.
 the cache to free disk space:
 
 ```bash
-rm -f ~/.local/share/win7-aero/cache/win7-pro-x86.iso
+rm -f ~/.local/share/win7-aero/cache/win7-ultimate-x64.iso
 ```
 
 ### A game exits immediately or complains about Windows
