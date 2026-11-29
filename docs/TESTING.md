@@ -54,6 +54,7 @@ virtual machine.
 | UAC | AeroShell polkit agent on `pkexec` | Pass |
 | GTK | GTK2, GTK3 and GTK4 theme and font | Pass after the fixes below |
 | Games | Solitaire from the ISO under Proton | Pass after the fixes below |
+| Windows applications | Notepad, WordPad, Paint, On-Screen Keyboard from the ISO | Pass except the On-Screen Keyboard |
 | Sounds | Windows 7 scheme selected, WAV assets present | Pass |
 | Wallpaper | Harmony at the native monitor mode | Pass |
 | Verify | `./install.sh --verify-only` | 53 checks, exit 0 |

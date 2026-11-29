@@ -49,6 +49,10 @@ All screenshots are from a real install on Arch with Plasma 6.8.3 at
 | `cmd`: Konsole with the Windows 7 palette, banner and drive paths | `linver`: the About Windows dialog |
 | ![UAC](docs/screenshots/uac.png) | ![Solitaire](docs/screenshots/solitaire.png) |
 | The AeroShell polkit agent answering a UAC-style prompt | Solitaire from the retail ISO under Proton |
+| ![Control Panel](docs/screenshots/control-panel.png) | ![Notepad](docs/screenshots/notepad.png) |
+| System Settings in the Windows 7 style, with Segoe UI and the light sidebar | Notepad from the ISO, Lucida Console 10, rendered at the session DPI |
+| ![WordPad](docs/screenshots/wordpad.png) | ![Paint](docs/screenshots/paint.png) |
+| WordPad with its Windows 7 ribbon | Paint with its Windows 7 ribbon |
 | ![Login screen](docs/screenshots/login.png) | |
 | The SDDM theme with the Windows 7 Ultimate logon screen | |
 
