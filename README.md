@@ -34,6 +34,24 @@ installs can be removed again.
 The full mapping, including which script owns each layer, is in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Screenshots
+
+All screenshots are from a real install on Arch with Plasma 6.8.3 at
+2560×1440, not a mock-up.
+
+| | |
+|---|---|
+| ![Desktop](docs/screenshots/desktop.png) | ![Start menu](docs/screenshots/start-menu.png) |
+| The Aero desktop with the Sidebar gadgets and the AeroShell clock, CPU, notes and RSS gadgets | SevenStart, opened with the Windows key, with search |
+| ![Window frame and Aero Snap](docs/screenshots/window-manager.png) | ![Task switcher](docs/screenshots/task-switcher.png) |
+| SMOD Aero frame, Windows 7 icons and Aero Snap | The Windows 7 thumbnail switcher (Alt+Tab) |
+| ![Command Prompt](docs/screenshots/command-prompt.png) | ![winver](docs/screenshots/winver.png) |
+| `cmd`: Konsole with the Windows 7 palette, banner and drive paths | `linver`: the About Windows dialog |
+| ![UAC](docs/screenshots/uac.png) | ![Solitaire](docs/screenshots/solitaire.png) |
+| The AeroShell polkit agent answering a UAC-style prompt | Solitaire from the retail ISO under Proton |
+| ![Login screen](docs/screenshots/login.png) | |
+| The SDDM theme with the Windows 7 Ultimate logon screen | |
+
 ## Requirements
 
 - Arch Linux with KDE Plasma 6.8 on Wayland
@@ -112,6 +130,7 @@ The uninstaller removes the components it installed, restores the distro
 | [INSTALL.md](docs/INSTALL.md) | Requirements, options, walkthrough, usage, verify, uninstall |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layer model, conversion map, script responsibilities |
 | [COMPATIBILITY.md](docs/COMPATIBILITY.md) | Tested reference, commits, support matrix |
+| [TESTING.md](docs/TESTING.md) | End-to-end test record, defects found and corrected, known limits |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Symptom → cause → fix |
 | [GAMES.md](docs/GAMES.md) | Windows 7 games built from the ISO |
 | [WIN7-APPS.md](docs/WIN7-APPS.md) | Optional Windows applications under Wine |

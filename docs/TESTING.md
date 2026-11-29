@@ -1,0 +1,178 @@
+# Testing
+
+This document records the end-to-end test of this project. It shows the test
+rig, the layers that were exercised, the defects that were found and corrected,
+and the known limits.
+
+## Test rig
+
+| Item | Value |
+|---|---|
+| Distribution | Arch Linux (rolling) |
+| Plasma | 6.8.3 |
+| KDE Frameworks | 6.32.0 |
+| Qt | 6.12.1 |
+| KWin | 6.8.3, Wayland |
+| SDDM | 0.21.0, Qt6 greeter |
+| Konsole | 26.08.3 |
+| Monitor | 2560×1440 at 1.5 scale (logical 1707×960) |
+| GPU | AMD Navi 23 |
+| Date | 2026-11-29 |
+
+The test ran on physical hardware. The desktop was the reference machine, not a
+virtual machine.
+
+## Test flow
+
+1. Run `./install.sh` from a clean checkout.
+2. Log out.
+3. Log in to the **AeroThemePlasma** session.
+4. Complete the first-run wizard.
+5. Examine each layer in the table below.
+6. Run `./install.sh --verify-only`.
+7. Run `./install.sh` again on the converted desktop.
+8. Run `./uninstall.sh`.
+9. Log out and log in to the previous Plasma session.
+
+## Layers exercised
+
+| Layer | Check | Result |
+|---|---|---|
+| Installer | Full run, exit code, log | Pass after the fixes below |
+| Login screen | SDDM theme, preselected session, user tile | Pass |
+| Session | SevenStart, SevenTasks, SMOD frame, Aero Glass blur | Pass |
+| Start menu | Windows key, search, All Programs, shutdown menu | Pass |
+| Taskbar | Pinned tasks, running tasks, tray, clock | Pass |
+| Task switcher | Alt+Tab thumbnail switcher, Win+Tab Flip3D | Pass |
+| Window keys | Win+E, Win+I, Win+D, Win+L, Win+R, Win+Pause, Ctrl+Shift+Esc, Win+Up/Down, Win+Left/Right | Pass after the fixes below |
+| Aero Snap | Drag and keyboard snap to the left and right half | Pass |
+| Desktop gadgets | Clock, CPU, Notes, RSS, Slideshow | Pass |
+| Sidebar gadgets | Picture Puzzle, Calendar, Currency | Pass after the fixes below |
+| Recycle Bin | Icon, trash window, empty and full icon, path unit | Pass |
+| Command Prompt | Banner, prompt, paths, aliases, palette, title | Pass |
+| `winver` | LinVer dialog | Pass |
+| UAC | AeroShell polkit agent on `pkexec` | Pass |
+| GTK | GTK2, GTK3 and GTK4 theme and font | Pass after the fixes below |
+| Games | Solitaire from the ISO under Proton | Pass after the fixes below |
+| Sounds | Windows 7 scheme selected, WAV assets present | Pass |
+| Wallpaper | Harmony at the native monitor mode | Pass |
+| Verify | `./install.sh --verify-only` | 53 checks, exit 0 |
+| Re-run | Second full run on the converted desktop | Pass |
+| Uninstall | Files, packages, configs and login screen restored | Pass after the fixes below |
+
+## Defects found and corrected
+
+### The installer exited with code 1
+
+**Symptom:** `install.sh` stopped after the verification step with
+`FAIL: GTK2 theme selected`. GTK applications also used the old font.
+
+**Cause:** `47-gtk.sh` ran before `50-kde.sh`. The look-and-feel step changed
+the icon theme, cursor and font. Plasma's GTK synchronizer then rewrote
+`~/.gtkrc-2.0` and the GTK `settings.ini` files. The GTK theme name changed
+back to the old value and the font stayed at the old family.
+
+**Fix:** The GTK step now runs after the KDE step. It also sets the GSettings
+theme, icon theme, cursor theme and font. GNOME and GTK4 applications read
+those keys first. The step follows the KDE font, so GTK windows use Segoe UI.
+
+### The Windows key did not open SevenStart
+
+**Symptom:** A press of the Windows key did nothing. Alt+F1 opened the stock
+launcher.
+
+**Cause:** The stock `activate application launcher` action owned Meta inside
+KGlobalAccel. In Plasma 6.8 KGlobalAccel runs in `kwin_wayland` and rewrites
+`kglobalshortcutsrc` from memory. A config write lost this race at each login.
+
+**Fix:** `assets/win7-shortcuts` moves the stock action to Alt+F1 through the
+KGlobalAccel D-Bus interface. The call needs a four-field action ID and the
+`NoAutoloading` flag. The helper then binds Meta to the SevenStart widget.
+
+### The Windows 7 games exited immediately
+
+**Symptom:** Solitaire, FreeCell and the other games opened no window.
+Wine returned code 1 after two seconds.
+
+**Cause:** The retail games play an ASF intro movie. Wine uses GStreamer for
+this movie. The `asfdemux` element is in `gst-plugins-ugly`, and the
+dependency list did not install it. Wine stopped when the decoder was missing.
+
+**Fix:** `10-deps.sh` now installs `gst-plugins-ugly` and
+`gst-plugins-bad`. The games start after this change.
+
+### A second run stopped at the login screen step
+
+**Symptom:** `cp: cannot open /etc/sddm.conf.d/kde_settings.conf for reading:
+Permission denied`. The installer stopped.
+
+**Cause:** `kwriteconfig6` writes the SDDM config as root with mode 0600. The
+backup helper copied the directory as the user.
+
+**Fix:** A new `backup_root_file` helper copies root-only paths through sudo.
+
+### Uninstall left the desktop in a broken state
+
+**Symptom:** After `uninstall.sh`, Plasma kept the Windows 7 icons, the
+Seven-Black style, the SMOD frame and the Kvantum widget style. The login
+screen still selected the removed SDDM theme. The Caps Lock mapping and some
+desktop files stayed.
+
+**Cause:** The look-and-feel step writes a second config layer in
+`~/.config/kdedefaults`. That layer is not in `kdeglobals`. The uninstaller
+restored only one backup directory and did not know which files the installer
+created.
+
+**Fix:** The installer backs up `kdedefaults` and the Kvantum config. It
+records each path that did not exist before the install. The uninstaller now
+restores each path from its own newest backup, removes the recorded paths,
+removes the SDDM file when the installer created it, and applies the previous
+look-and-feel when no backup exists.
+
+### Smaller corrections
+
+- `00-preflight.sh` now checks free space on the state directory, not only on
+  `/`.
+- `30-assets.sh` verifies the extracted WIM file. 7-Zip returns zero when no
+  member matches.
+- `49-games.sh` rejects an empty Proton path. It no longer skips the Windows 7
+  prefix when no display is present.
+- `80-wallpaper.sh` uses the largest active output on a multimonitor desktop.
+- `get.sh` finds its own checkout, not the current directory.
+- The graphical installer keeps the sudo timestamp active and forwards the
+  options that are given with `--gui`.
+- The calendar picked today with a clipped page image. It now paints the blue
+  pill of the original gadget.
+- The calendar settings dialog did not save its three settings. It now exposes
+  them as `cfg_*` properties.
+- The currency rows used a 54-pixel pitch and the art uses 55 pixels.
+- `./install.sh --verify-only` no longer asks for install disk space or for
+  sudo at the SDDM checks.
+
+## Known limits
+
+These items come from AeroThemePlasma or from KDE. This repository does not
+change them.
+
+- SevenStart lists some applications two times. The recent list and the pinned
+  list can contain the same entry.
+- The System Settings sidebar is dark. The Seven-Black Plasma style paints it
+  that way. The Windows 7 Control Panel is light.
+- The RSS gadget shows a dark panel when no feed is configured.
+- The calendar title uses the short form `Nov 26` for November 2026.
+- The wallpaper is one image for all screens.
+
+## Repeat the test
+
+Run these commands on a test machine:
+
+```bash
+git clone https://github.com/nithitsuki/win7-aero-kde.git
+cd win7-aero-kde
+./install.sh
+./install.sh --verify-only
+./uninstall.sh
+```
+
+Use `--dry-run` to print the steps. Use `--keep-iso` to keep the Windows 7
+image for a second run.
