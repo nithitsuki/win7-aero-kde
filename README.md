@@ -28,7 +28,7 @@ installs can be removed again.
 | `winver` | LinVer |
 | Login screen | AeroThemePlasma SDDM theme |
 | GTK applications | Windows 7 Better GTK2/3/4 |
-| Notepad, Paint, WordPad, OSK | Windows 7 binaries from the ISO under Wine |
+| Notepad, Paint, WordPad | Windows 7 binaries from the ISO under Wine (the On-Screen Keyboard is installed but does not start under Wine 11) |
 | Solitaire, FreeCell, Hearts, Spider, Minesweeper, Chess Titans, Mahjong Titans, Purble Place | Original game files from the ISO under Wine |
 
 The full mapping, including which script owns each layer, is in

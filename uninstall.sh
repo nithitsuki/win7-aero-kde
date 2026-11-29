@@ -246,7 +246,8 @@ rm -f \
     "$HOME/.local/share/applications/win7-task-manager.desktop" \
     "$HOME/.local/share/applications/win7-system-properties.desktop" \
     "$HOME/.config/autostart/atp-wallpaper.desktop" \
-    "$HOME/.config/autostart/win7-shortcuts.desktop"
+    "$HOME/.config/autostart/win7-shortcuts.desktop" \
+    "$HOME/.config/plasma-workspace/env/50-win7-aero.sh"
 rm -rf "$HOME/.config/win7-cmd"
 rm -rf "$HOME/.local/share/sounds/Windows 7 Original"
 

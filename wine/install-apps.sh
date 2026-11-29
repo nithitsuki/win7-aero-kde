@@ -53,7 +53,10 @@ export LD_LIBRARY_PATH="$PROTON_DIR/files/lib64:$PROTON_DIR/files/lib${LD_LIBRAR
 
 # Apps that start under Wine 11. The others are installed for future Wine
 # versions but get no launcher. See ../docs/WIN7-APPS.md.
-SUPPORTED="notepad wordpad paint osk"
+# OSK needs DirectUI (duser/dui70). It starts enough to show its window, then
+# reports "Could not start On-Screen Keyboard" under Wine 11, so it gets no
+# launcher. The files stay in the prefix.
+SUPPORTED="notepad wordpad paint"
 
 # name | exe | desktop name | mime types
 APPS=(
@@ -211,6 +214,31 @@ if [[ $ribbon_native == 1 ]]; then
       /v ThreadingModel /t REG_SZ /d Apartment /f >/dev/null 2>&1 || true
   done
 fi
+
+# Windows 7 look inside Wine: Segoe UI for menus and dialogs, Lucida Console
+# 10 in Notepad, and the Wine DPI matched to the session scale so the windows
+# and fonts are the same size as the rest of the desktop.
+log "Configuring Wine fonts and DPI"
+wine_reg() {
+  WINEPREFIX="$PFX" "$PROTON_DIR/files/bin/wine" reg add "$@" >/dev/null 2>&1 || true
+}
+for font in Tahoma "MS Shell Dlg" "MS Shell Dlg 2"; do
+  wine_reg "HKCU\Software\Wine\Fonts\Replacements" /v "$font" /d "Segoe UI" /f
+done
+wine_reg "HKCU\Software\Microsoft\Notepad" /v lfFaceName /d "Lucida Console" /f
+wine_reg "HKCU\Software\Microsoft\Notepad" /v iPointSize /t REG_DWORD /d 100 /f
+
+scale=1
+if command -v kscreen-doctor >/dev/null 2>&1; then
+  scale="$(kscreen-doctor -o 2>/dev/null     | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g'     | sed -n 's/.*Scale: *\([0-9.]*\).*/\1/p' | head -1)"
+fi
+case "$scale" in
+  ""|*[!0-9.]*) scale=1 ;;
+esac
+logpixels="$(awk -v s="$scale" 'BEGIN { printf "%d", 96 * s + 0.5 }')"
+wine_reg "HKCU\Control Panel\Desktop" /v LogPixels /t REG_DWORD /d "$logpixels" /f
+wine_reg "HKCU\Control Panel\Desktop" /v Win8DpiScaling /t REG_DWORD /d 1 /f
+echo "  Wine DPI: $scale x scale, $logpixels DPI"
 
 log "Installing launchers and icons"
 install -Dm755 "$SCRIPT_DIR/win7app-run" "$BINDIR/win7app-run"

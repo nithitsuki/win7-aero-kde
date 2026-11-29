@@ -143,6 +143,40 @@ Three more defects appeared in the uninstall test:
   deleted (`starting invalid corona`). The uninstaller now switches the user
   manager to the stock shell and restarts the desktop.
 
+### Qt applications used the qt6ct platform theme
+
+**Symptom:** System Settings had a dark sidebar under a light content area, and
+its text looked rough. The rest of the desktop was correct.
+
+**Cause:** the machine exported `QT_QPA_PLATFORMTHEME=qt6ct` for its previous
+desktop theme. That platform theme replaces the KDE palette and font settings
+in Qt applications, so the KDE colour scheme and the Xft anti-aliasing settings
+never reached them.
+
+**Fix:** the KDE step writes `~/.config/plasma-workspace/env/50-win7-aero.sh`
+with `export QT_QPA_PLATFORMTHEME=kde`. Plasma sources this file at login and
+Qt applications then use the KDE colours and fonts. The uninstaller removes the
+file.
+
+### Windows applications
+
+The optional Wine layer was installed from the same ISO and each program was
+opened:
+
+- **Notepad** works. It now uses Lucida Console 10, the Windows 7 default.
+- **WordPad** works with its native ribbon. The Font group is empty, which is a
+  Wine limitation.
+- **Paint** works with its native ribbon. The Text tool defect in the
+  documentation was not re-tested.
+- **On-Screen Keyboard** starts its native DirectUI libraries and then reports
+  **Could not start On-Screen Keyboard**. The launcher was removed. The files
+  stay in the prefix.
+
+The Wine steps now map Tahoma to Segoe UI for menus and dialogs, set the
+Notepad default font, and set the Wine DPI from the session scale. Before this,
+the applications rendered at 96 DPI on a 1.5x desktop, so their text was small
+and aliased.
+
 ### Smaller corrections
 
 - `00-preflight.sh` now checks free space on the state directory, not only on

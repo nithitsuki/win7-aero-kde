@@ -28,23 +28,100 @@ if [[ ! -f "$STATE_DIR/manifests/lnf.manifest" ]]; then
         > "$STATE_DIR/manifests/lnf.manifest"
 fi
 
+# AeroThemePlasma's colour scheme inherits Breeze's dark complementary palette.
+# Kirigami side bars (System Settings, Discover) use it, so the Windows 7
+# Control Panel would be dark. Patch the scheme file to the light Windows 7
+# values before it is applied.
+patch_aero_scheme() {
+    local scheme=/usr/share/color-schemes/Aero.colors
+    [[ -f "$scheme" ]] || return 0
+    as_root python3 - "$scheme" <<'PY_PATCH'
+import sys
+
+path = sys.argv[1]
+values = {
+    "BackgroundNormal": "240,240,240",
+    "BackgroundAlternate": "227,227,227",
+    "ForegroundNormal": "0,0,0",
+    "ForegroundActive": "0,0,0",
+    "ForegroundInactive": "140,140,140",
+    "ForegroundLink": "0,0,255",
+    "ForegroundVisited": "128,0,128",
+    "ForegroundNegative": "218,68,83",
+    "ForegroundNeutral": "198,92,0",
+    "ForegroundPositive": "39,174,96",
+    "DecorationFocus": "185,217,255",
+    "DecorationHover": "153,204,255",
+}
+lines = open(path).read().splitlines()
+out = []
+inside = False
+seen = set()
+for line in lines:
+    if line.strip() == "[Colors:Complementary]":
+        inside = True
+        out.append(line)
+        continue
+    if inside and line.startswith("["):
+        for key, value in values.items():
+            if key not in seen:
+                out.append(f"{key}={value}")
+        inside = False
+    if inside and "=" in line:
+        key = line.split("=", 1)[0]
+        if key in values:
+            out.append(f"{key}={values[key]}")
+            seen.add(key)
+            continue
+    out.append(line)
+if inside:
+    for key, value in values.items():
+        if key not in seen:
+            out.append(f"{key}={value}")
+open(path, "w").write("\n".join(out) + "\n")
+PY_PATCH
+}
+
 if has_plasma_session; then
     plasma-apply-lookandfeel -a authui7 >>"$LOG_FILE" 2>&1 \
         || warn "plasma-apply-lookandfeel failed; falling back to direct config writes"
+    if patch_aero_scheme; then
+        # Switch away and back so Plasma reloads the patched scheme file.
+        plasma-apply-colorscheme BreezeLight >>"$LOG_FILE" 2>&1 || true
+        plasma-apply-colorscheme Aero >>"$LOG_FILE" 2>&1 || true
+    fi
     kvantummanager --set Windows7Aero >>"$LOG_FILE" 2>&1 \
         || warn "Could not set the Kvantum Windows7Aero theme"
     plasma-apply-desktoptheme Seven-Black >>"$LOG_FILE" 2>&1 || true
-    plasma-apply-colorscheme Aero >>"$LOG_FILE" 2>&1 || true
     plasma-apply-cursortheme aero-drop --size 32 >>"$LOG_FILE" 2>&1 || true
 else
     warn "No running Plasma session detected; config files will be written, but live apply is skipped."
+    patch_aero_scheme || true
 fi
+
+# Use Plasma's own platform theme. A global QT_QPA_PLATFORMTHEME=qt6ct (common
+# on machines that also use a macOS-style theme) replaces the KDE palette and
+# fonts in Qt applications, which makes System Settings dark and its text
+# rough. The file is sourced by startplasma-wayland and startatp-wayland.
+mkdir -p "$HOME/.config/plasma-workspace/env"
+cat > "$HOME/.config/plasma-workspace/env/50-win7-aero.sh" <<'ENV'
+# Windows 7 conversion: let Plasma provide the Qt platform theme so that Qt
+# applications use the KDE colours, fonts and anti-aliasing settings.
+export QT_QPA_PLATFORMTHEME=kde
+ENV
 
 kwrite --file kdeglobals --group General --key SoundTheme "Windows 7 Original"
 kwrite --file kdeglobals --group General --key EnableEventSounds true
 
 FONT="Segoe UI,9,-1,5,50,0,0,0,0,0"
 SMALL="Segoe UI,8,-1,5,50,0,0,0,0,0"
+
+# Windows 7 ClearType-like rendering: anti-aliased, light hinting, RGB
+# subpixel order. The default full hinting on the copied fonts looks rough.
+kwrite --file kdeglobals --group General --key XftAntialias true
+kwrite --file kdeglobals --group General --key XftHintStyle hintslight
+kwrite --file kdeglobals --group General --key XftSubPixel rgb
+kwrite --file kdeglobals --group General --key XftRGBA rgb
 
 # Fonts and global style
 kwrite --file kdeglobals --group General --key font "$FONT"

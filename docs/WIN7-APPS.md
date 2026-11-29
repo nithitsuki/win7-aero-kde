@@ -13,10 +13,17 @@ Working under Proton/Wine 11:
 
 | Application | Launcher | Notes |
 |---|---|---|
-| Notepad | `win7-notepad` | Opens files passed from Dolphin |
+| Notepad | `win7-notepad` | Opens files passed from Dolphin. Lucida Console 10, like Windows 7 |
 | WordPad | `win7-wordpad` | Native `UIRibbon.dll`, override `uiribbon=n`. The Font group is blank |
 | Paint | `win7-paint` | Native `UIRibbon.dll`, override `uiribbon=n`. The Text tool blackens the canvas |
-| On-Screen Keyboard | `win7-osk` | Native `duser`/`dui70` |
+
+Menus and dialogs use Segoe UI: the installer maps Wine's Tahoma to Segoe UI.
+The Wine DPI is set from the session scale, so the applications are the same
+size as the rest of the desktop.
+
+The On-Screen Keyboard is installed from the ISO but has no launcher. It loads
+its native DirectUI libraries and then reports **Could not start On-Screen
+Keyboard**. A newer Wine version may correct this.
 
 The names above are desktop entries (`win7-*.desktop`). From a terminal, use
 `win7app-run <name> <exe>`.
@@ -103,21 +110,20 @@ may correct them.
 
 ## HiDPI
 
-Wine is DPI-aware, so KWin does not bitmap-scale its windows. Match Wine's DPI
-to the session scale instead:
+Wine is DPI-aware, so KWin does not bitmap-scale its windows. The installer
+reads the session scale from `kscreen-doctor` and sets Wine to the same DPI
+(96 for 1x, 144 for 1.5x, 192 for 2x), so menus, fonts and windows match the
+rest of the desktop. Game and application windows store their size in pixels;
+at 2x the card games are 1600 px wide and Chess Titans uses a 1600x992 client
+area.
+
+To change it after the install:
 
 ```bash
-# 96 = 1x, 168 = 1.75x, 192 = 2x
 WINE=~/.local/share/Steam/steamapps/common/'Proton - Experimental'/files/bin/wine
 WINEPREFIX=~/.win7games-proton/pfx "$WINE" reg add \
   'HKCU\Control Panel\Desktop' /v LogPixels /t REG_DWORD /d 192 /f
-WINEPREFIX=~/.win7games-proton/pfx "$WINE" reg add \
-  'HKCU\Control Panel\Desktop' /v Win8DpiScaling /t REG_DWORD /d 1 /f
 ```
-
-Fonts, menus and dialogs then render natively at the session scale. Game and
-application windows store their size in pixels; at 2× the card games are 1600 px
-wide and Chess Titans uses a 1600×992 client area.
 
 ## Icons
 
