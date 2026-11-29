@@ -468,6 +468,11 @@ if [[ $aero_shell_running == 1 ]] && have systemctl; then
     fi
 fi
 
+# Start a new backup cycle: a later install must back up the restored state,
+# not the copies from before this uninstall.
+mkdir -p "$STATE_DIR/manifests"
+date +%Y%m%d-%H%M%S > "$STATE_DIR/manifests/backup-epoch"
+
 if [[ $PURGE == 1 ]]; then
     warn "Deleting $STATE_DIR"
     rm -rf "$STATE_DIR"

@@ -52,6 +52,25 @@ set_backup_dir() {
     fi
 }
 
+# Print the oldest backup directory in the current install cycle that holds a
+# relative path. uninstall writes an epoch marker, so a later install starts a
+# new cycle and backs up the restored state instead of an older copy.
+first_backup_of() {
+    local rel="$1" candidate epoch
+    epoch="$(cat "$STATE_DIR/manifests/backup-epoch" 2>/dev/null || true)"
+    while IFS= read -r candidate; do
+        [[ "$candidate" == "$BACKUP_DIR" ]] && continue
+        if [[ -n "$epoch" && "$(basename "$candidate")" < "$epoch" ]]; then
+            continue
+        fi
+        if [[ -e "$candidate$rel" || -L "$candidate$rel" ]]; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done < <(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' 2>/dev/null | sort)
+    return 1
+}
+
 # Copy each path into a timestamped backup tree that mirrors the filesystem.
 # A path that does not exist yet is recorded as created by the installer, so
 # uninstall can remove it instead of leaving a stale config behind.
@@ -70,14 +89,7 @@ backup_file() {
         # Keep the first copy of a path. A second installer run would otherwise
         # back up the already-converted state, and uninstall would restore that
         # instead of the pre-install configuration.
-        older=""
-        while IFS= read -r candidate; do
-            [[ "$candidate" == "$BACKUP_DIR" ]] && continue
-            if [[ -e "$candidate$rel" || -L "$candidate$rel" ]]; then
-                older="$candidate"
-                break
-            fi
-        done < <(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' 2>/dev/null | sort)
+        older="$(first_backup_of "$rel" || true)"
         [[ -n "$older" ]] && continue
         mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
         rm -rf "${BACKUP_DIR:?}/$rel"
@@ -97,14 +109,7 @@ backup_root_file() {
     for f in "$@"; do
         [[ -e "$f" ]] || continue
         rel="${f#/}"
-        older=""
-        while IFS= read -r candidate; do
-            [[ "$candidate" == "$BACKUP_DIR" ]] && continue
-            if [[ -e "$candidate$rel" || -L "$candidate$rel" ]]; then
-                older="$candidate"
-                break
-            fi
-        done < <(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' 2>/dev/null | sort)
+        older="$(first_backup_of "$rel" || true)"
         [[ -n "$older" ]] && continue
         as_root mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
         as_root rm -rf "${BACKUP_DIR:?}/$rel"
