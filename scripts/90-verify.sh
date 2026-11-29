@@ -84,6 +84,7 @@ if command -v emacs >/dev/null 2>&1; then
     esac
 fi
 check "Screenshot tool (Spectacle)" test -x /usr/bin/spectacle
+check "Plasma platform theme for Qt applications"     test -f "$HOME/.config/plasma-workspace/env/50-win7-aero.sh"
 check "Windows-key shortcut helper" test -x "$HOME/.local/bin/win7-shortcuts"
 check "Windows-key shortcut autostart" test -f "$HOME/.config/autostart/win7-shortcuts.desktop"
 check "Run shortcut (Win+R)" test -f "$HOME/.local/share/applications/win7-run.desktop"
