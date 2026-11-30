@@ -14,7 +14,7 @@ Working under Proton/Wine 11:
 | Application | Launcher | Notes |
 |---|---|---|
 | Notepad | `win7-notepad` | Opens files passed from Dolphin. Lucida Console 10, like Windows 7 |
-| WordPad | `win7-wordpad` | Native `UIRibbon.dll`, override `uiribbon=n`. The Font group is blank: the ribbon font control needs the RichEdit OLE class, which Wine does not register |
+| WordPad | `win7-wordpad` | Native `UIRibbon.dll`, override `uiribbon=n`. The Font group is blank: the ribbon font control does not populate even with the native RichEdit DLLs from the ISO and the RichEdit OLE class registered |
 | Paint | `win7-paint` | Native `UIRibbon.dll`, override `uiribbon=n`. The Text tool blackens the canvas |
 
 Menus and dialogs use Segoe UI: the installer maps Wine's Tahoma to Segoe UI.

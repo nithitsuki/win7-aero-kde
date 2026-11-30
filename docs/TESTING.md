@@ -200,10 +200,18 @@ a path passed from Dolphin stayed in Unix form. It now uses Wine's builtin
 
 The Font group stays empty. WordPad creates its font dialog and the ribbon font
 control through the RichEdit OLE class
-`{d3e34b21-9d75-101a-8c3d-00aa001a1652}`. Wine's builtin `riched20` and
-`msftedit` do not register that class, and the Windows 7 `msftedit.dll` needs
-the native `msls31.dll` (the app aborts on `LssbFDonePresSubline`). The
-default font and the document text render correctly, so this stays a Wine
+`{d3e34b21-9d75-101a-8c3d-00aa001a1652}`, which Wine's builtin `riched20`
+and `msftedit` do not register.
+
+The Windows 7 DLLs from the ISO were tried. `msftedit`, `riched20`,
+`riched32`, `msls31` and `oleacc` were copied to the prefix and forced to
+native, and the class was registered by hand and with `regsvr32`. That removed
+the crashes (`LssbFDonePresSubline`, then
+`CreateStdAccessibleProxyW`), but the Font group stayed empty. The cause is
+the ribbon font control itself, not only the missing DLLs. The native DLLs were
+reverted to the tested Wine defaults.
+
+The default font and the document text render correctly, so this stays a Wine
 limit.
 
 ### Smaller corrections
