@@ -1,4 +1,8 @@
-# Installation
+# Install
+
+For a step-by-step path with the pitfalls at each step, read
+[INSTALL-LINEAR.md](INSTALL-LINEAR.md) first. This page is the reference for
+the options and the scripts.
 
 ## Requirements
 

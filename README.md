@@ -92,6 +92,9 @@ cd win7-aero-kde
 `get.sh` caches the checkout in `~/.cache/win7-aero/repo` and updates it on
 the next run.
 
+The step-by-step path, with the pitfalls at each step, is in
+[docs/INSTALL-LINEAR.md](docs/INSTALL-LINEAR.md).
+
 The installer is safe to re-run: completed components are skipped, and
 individual steps can be skipped or rebuilt with the flags in
 [docs/INSTALL.md](docs/INSTALL.md).
@@ -131,13 +134,17 @@ The uninstaller removes the components it installed, restores the distro
 | Document | Contents |
 |---|---|
 | [Documentation index](docs/README.md) | Short index of every document |
+| [INSTALL-LINEAR.md](docs/INSTALL-LINEAR.md) | Follow in order: every step, its pitfalls, first login, smoke test |
 | [INSTALL.md](docs/INSTALL.md) | Requirements, options, walkthrough, usage, verify, uninstall |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layer model, conversion map, script responsibilities |
 | [COMPATIBILITY.md](docs/COMPATIBILITY.md) | Tested reference, commits, support matrix |
 | [TESTING.md](docs/TESTING.md) | End-to-end test record, defects found and corrected, known limits |
+| [DEBUGGING.md](docs/DEBUGGING.md) | Logs, probes, single steps, backups and recovery |
+| [STATE.md](docs/STATE.md) | Every file the installer writes and how uninstall reverses it |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Symptom → cause → fix |
 | [GAMES.md](docs/GAMES.md) | Windows 7 games built from the ISO |
 | [WIN7-APPS.md](docs/WIN7-APPS.md) | Optional Windows applications under Wine |
+| [AGENTS.md](AGENTS.md) | Install, verify and change rules for AI agents |
 
 ## Repository layout
 

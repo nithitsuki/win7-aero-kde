@@ -57,7 +57,7 @@ virtual machine.
 | Windows applications | Notepad, WordPad, Paint, On-Screen Keyboard from the ISO | Pass except the On-Screen Keyboard |
 | Sounds | Windows 7 scheme selected, WAV assets present | Pass |
 | Wallpaper | Harmony at the native monitor mode | Pass |
-| Verify | `./install.sh --verify-only` | 53 checks, exit 0 |
+| Verify | `./install.sh --verify-only` | Exit 0, all checks passed |
 | Re-run | Second full run on the converted desktop | Pass |
 | Uninstall | Files, packages, configs and login screen restored | Pass after the fixes below |
 
