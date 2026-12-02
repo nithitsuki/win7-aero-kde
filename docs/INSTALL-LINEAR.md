@@ -55,6 +55,7 @@ directory is never executed.
 ```
 
 Expected: the help text, then 16 DRY-RUN lines and the closing summary.
+With `--boot` the plan has one more line, for the boot step.
 
 Pitfall: `--dry-run` is not completely dry. It creates
 `~/.local/share/win7-aero` and its log before it skips the steps.
@@ -219,6 +220,39 @@ Renders Harmony at the size of the largest active output and applies it.
 Pitfall: the download can fail. Set a local image:
 `WALLPAPER_SRC=/path/harmony.jpg`.
 
+### Boot screen (optional)
+
+The base install leaves the boot loader alone. To replace the splash and menu:
+
+```bash
+./install.sh --boot
+```
+
+This step:
+
+- installs PlymouthVista, the re-created Windows 7 boot screen, and selects it;
+- adds the `plymouth` hook and rebuilds the initramfs;
+- installs GRUB with the Windows Boot Manager theme;
+- writes entries for Windows 7 (this system, default), Windows 10,
+  Arch Linux (ARCH_MAIN) and Arch Linux (ARCH_ALT_1);
+- sets the kernel options `quiet loglevel=3 splash`;
+- puts GRUB first in the EFI boot order and keeps rEFInd after it.
+
+Pitfalls:
+
+- This step edits the boot loader. Keep the rEFInd entry and
+  `/efi/EFI/refind`; they are the fallback if GRUB fails.
+- `plymouth` is in the CachyOS repository. On plain Arch the step builds the
+  AUR package, which needs `base-devel`.
+- The Windows 10 entry chainloads `bootmgfw.efi`. Secure Boot must be off, as
+  it already is for rEFInd.
+- The other Linux entries use the kernel names on those roots. Re-run
+  `./install.sh --boot` after a kernel change on another root.
+- The menu is drawn at 1920x1080. The kernel and Plymouth then use the panel's
+  native mode.
+- If the firmware still starts rEFInd, choose GRUB in the firmware boot menu.
+  `sudo efibootmgr` shows the order.
+
 ## 5. Verify
 
 ```bash
@@ -232,15 +266,20 @@ Pitfall: the SDDM checks need cached sudo credentials. Run the command in a
 terminal where you entered your password. When sudo is not cached, the step
 skips those two checks with a warning.
 
+When the boot layer is installed, the same command checks the GRUB entries,
+the EFI order, the Plymouth theme and the initramfs.
+
 If a check fails, the check name names the layer. Use
 [DEBUGGING.md](DEBUGGING.md) for the probes and
 [STATE.md](STATE.md) for the files.
 
 ## 6. First login
 
-1. Log out.
-2. Select **AeroThemePlasma**. SDDM preselects it.
-3. Log in and complete the AeroThemePlasma first-run wizard.
+1. Reboot. With the boot layer, GRUB shows Windows 7 (default), Windows 10,
+   Arch Linux (ARCH_MAIN) and Arch Linux (ARCH_ALT_1). Choose Windows 7.
+2. Log out.
+3. Select **AeroThemePlasma**. SDDM preselects it.
+4. Log in and complete the AeroThemePlasma first-run wizard.
 
 Pitfalls:
 
@@ -270,6 +309,7 @@ Do this after the first login. Each line has an expected result.
 | Run `linver` | The About Windows dialog |
 | Run `pkexec /bin/true` | The Windows 7 UAC prompt |
 | Open System Settings | Light sidebar, Segoe UI, smooth text |
+| Reboot | The Windows Boot Manager menu, then the "Starting Windows" splash |
 | Right-click the desktop, Add Widgets | Clock, CPU, Notes, RSS, Slideshow, Picture Puzzle, Calendar, Currency |
 
 ## 8. Optional Windows applications
@@ -312,6 +352,10 @@ From the AeroThemePlasma session the uninstaller removes the shell and then
 restarts the desktop with the stock Plasma shell. Log out and back in when it
 ends.
 
+When the boot layer is installed, the uninstaller removes the Plymouth theme,
+the GRUB theme and the GRUB EFI entry, restores the previous boot files, and
+puts the original EFI order back (rEFInd first).
+
 ## 11. Pitfall summary
 
 | Symptom | Cause | Fix |
@@ -328,6 +372,9 @@ ends.
 | Games exit after two seconds | Missing GStreamer codec | Install `gst-plugins-ugly gst-plugins-bad`, re-run the games step |
 | GTK2 check fails | GTK step ran before KDE | Re-run `scripts/47-gtk.sh` after login |
 | Paint saves cannot be found | The prefix folder was not linked | Re-run `bash wine/install-apps.sh <iso>` |
+| GRUB does not start | The firmware still starts rEFInd | Choose GRUB in the firmware boot menu, or check `sudo efibootmgr` |
+| Plymouth shows the text splash | The theme is not in the initramfs | `sudo plymouth-set-default-theme PlymouthVista`, then `sudo mkinitcpio -P` |
+| GRUB rescue prompt | A broken `grub.cfg` | Boot rEFInd, restore the boot files from the oldest backup, then run `sudo grub-mkconfig -o /boot/grub/grub.cfg` |
 
 ## 12. Next
 

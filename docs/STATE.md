@@ -29,6 +29,9 @@ Manifests:
 | `gtk-config.recorded` | The GTK step ran and recorded a backup |
 | `capslock.manifest` | The installer added `ctrl:nocaps` |
 | `backup-epoch` | The start of the current backup cycle |
+| `boot.manifest` | Plymouth and GRUB paths, EFI order before and after, GRUB entry |
+| `boot-grub-created` | `/boot/grub` did not exist before the boot step |
+| `efi-boot-before.txt` | `efibootmgr` output before GRUB was installed |
 
 ## Configuration map
 
@@ -59,6 +62,14 @@ Manifests:
 | Command Prompt | `~/.local/bin/cmd`, `win7-cmd-shell`, `~/.config/win7-cmd/bashrc`, Konsole scheme, `.desktop`, icon | Launcher and shell | 70 | Remove |
 | Shortcuts | `~/.local/bin/win7-shortcuts`, `~/.local/share/applications/win7-{run,task-manager,system-properties}.desktop`, `~/.config/autostart/win7-shortcuts.desktop` | Meta helper and launchers | 72 | Remove |
 | Session environment | `~/.config/plasma-workspace/env/50-win7-aero.sh` | `QT_QPA_PLATFORMTHEME=kde` | 50 | Remove |
+| GRUB defaults | `/etc/default/grub` | Timeout, `Windows 7` label, theme, quiet splash, GFX modes | 84 | Restore |
+| GRUB custom entries | `/etc/grub.d/40_custom` | Windows 10 and the other Arch roots | 84 | Restore |
+| GRUB theme | `/boot/grub/themes/windows-boot-manager/` | Windows Boot Manager theme | 84 | Remove if created |
+| Plymouth theme | `/usr/share/plymouth/themes/PlymouthVista/` | Windows 7 boot and shutdown screens | 84 | Remove |
+| Plymouth default | `/etc/plymouth/plymouthd.conf` | `Theme=PlymouthVista` | 84 | Restore |
+| initramfs hooks | `/etc/mkinitcpio.conf` | `plymouth` after `systemd` | 84 | Restore and rebuild |
+| Lucida Console AA | `/etc/fonts/conf.d/10-lucon_disable_anti_aliasing.conf` | Antialiasing off for Lucida Console | 84 | Remove |
+| EFI boot order | Firmware NVRAM | GRUB first, rEFInd second | 84 | Remove the GRUB entry, restore the order |
 | Wallpaper | `~/.config/autostart/atp-wallpaper.desktop`, `plasma-org.kde...appletsrc` `Image=` | Image path | 80 | Remove autostart, config restored |
 | Fonts | `/usr/share/fonts/win7` | Windows fonts | 30 | Remove |
 | Sounds (ISO) | `~/.local/share/sounds/Windows 7 Original` | WAVs and theme index | 30 | Remove |
@@ -98,6 +109,7 @@ file:
 |---|---|
 | Your user | `~/.config`, `~/.local`, `~/Desktop`, the state directory, the Wine prefix |
 | root | `/usr/share` theme files, `/usr/share/fonts/win7`, `/etc/sddm.conf.d`, `/var/lib/sddm`, the patched `libplasma` |
+| root | `/boot/grub`, `/etc/default/grub`, `/etc/grub.d`, `/etc/mkinitcpio.conf`, `/etc/plymouth`, `/usr/share/plymouth`, the EFI system partition and the firmware boot order |
 
 ## What uninstall restores
 
@@ -108,6 +120,8 @@ Restored or removed:
 - Files the installer created, from `created-paths.txt`.
 - The Caps Lock mapping and the shortcut helper.
 - The theme files from ATP's install manifests.
+- The boot layer: the Plymouth theme and hook, the GRUB theme and entries, and
+  the previous EFI boot order (rEFInd first).
 
 Kept:
 
@@ -138,5 +152,6 @@ replaced.
 | Command Prompt | `scripts/70-konsole.sh` |
 | Shortcuts | `scripts/72-shortcuts.sh` |
 | Wallpaper | `scripts/80-wallpaper.sh` |
+| Boot menu and splash (opt-in) | `scripts/84-boot.sh` |
 | Verify | `scripts/90-verify.sh` |
 | Windows applications | `wine/install-apps.sh` |

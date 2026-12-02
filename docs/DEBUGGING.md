@@ -15,6 +15,8 @@ layer. The linear guide is in [INSTALL-LINEAR.md](INSTALL-LINEAR.md).
 | Login screen | `journalctl -u sddm -b` |
 | Recycle Bin updater | `systemctl --user status win7-recycle-bin.path` |
 | Games and applications | `WINEDEBUG=err+all` on the launcher |
+| Boot menu | `/boot/grub/grub.cfg`, `efibootmgr` |
+| Splash | `plymouth-set-default-theme`, `lsinitcpio` |
 | A single step | `ROOT="$PWD" bash scripts/NN.sh` writes to the same log |
 
 The state directory has this layout:
@@ -25,7 +27,8 @@ The state directory has this layout:
   backups/<timestamp>/     pre-install copies, one tree per run
   cache/                   ISO and WIM work tree (deleted after the asset step)
   extracted/               fonts source, sounds, cursors, icons, games, gadget art
-  manifests/               created paths, gadget list, look-and-feel, GTK markers
+  manifests/               created paths, gadget list, look-and-feel, GTK markers,
+                           boot.manifest and the boot-grub-created marker
   src/                     AeroThemePlasma, gadgets, GTK theme, AUR checkout
   wallpapers/              the Harmony source and the rendered image
 ```
@@ -191,6 +194,50 @@ The Wine folder links are easy to check:
 ```bash
 ls -l ~/.win7games-proton/pfx/drive_c/users/*/Pictures
 ```
+
+### Boot layer
+
+Check the loader and the generated menu:
+
+```bash
+efibootmgr
+sudo grep -E '^menuentry|^submenu' /boot/grub/grub.cfg
+sudo grub-script-check /boot/grub/grub.cfg
+```
+
+Check the splash:
+
+```bash
+plymouth-set-default-theme
+sudo lsinitcpio /boot/initramfs-linux-zen.img | grep PlymouthVista
+```
+
+If GRUB fails, boot rEFInd from the firmware menu. It stays in the EFI order
+after GRUB. Restore the pre-boot-layer files from the oldest backup and
+regenerate the menu:
+
+```bash
+sudo cp -a ~/.local/share/win7-aero/backups/<timestamp>/etc/default/grub /etc/default/grub
+sudo cp -a ~/.local/share/win7-aero/backups/<timestamp>/etc/grub.d/40_custom /etc/grub.d/40_custom
+sudo grub-mkconfig -o /boot/grub/grub.cfg
+```
+
+To make rEFInd first again, use the numbers from `efibootmgr`:
+
+```bash
+sudo efibootmgr -o 0000,0002,0001,0003,0005
+```
+
+The order above is the one on the test machine. To rebuild the splash after a
+theme change:
+
+```bash
+sudo plymouth-set-default-theme PlymouthVista
+sudo mkinitcpio -P
+```
+
+The uninstaller removes the boot layer from `boot.manifest` and restores the
+previous EFI order.
 
 ## Backups, manifests and recovery
 

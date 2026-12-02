@@ -1,0 +1,10 @@
+[Plymouth Theme]
+Name=PlymouthVista
+Description=Windows Vista/7 boot and shutdown screens (Windows 7 mode)
+ModuleName=script
+Font=Segoe UI
+MonospaceFont=Lucida Console
+
+[script]
+ImageDir=/usr/share/plymouth/themes/PlymouthVista/images
+ScriptFile=/usr/share/plymouth/themes/PlymouthVista/PlymouthVista.script

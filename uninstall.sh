@@ -452,6 +452,80 @@ if [[ -x "$ROOT/games/uninstall-games.sh" ]]; then
     bash "$ROOT/games/uninstall-games.sh" || warn "Could not remove the games"
 fi
 
+log "Restoring the boot loader and removing the Windows 7 boot layer"
+boot_manifest="$STATE_DIR/manifests/boot.manifest"
+if [[ -f "$boot_manifest" ]]; then
+    boot_value() {
+        sed -n "s/^$1=//p" "$boot_manifest" | head -1
+    }
+    restore_root_one() {
+        local f="$1" src
+        if src="$(original_backup_with "$f")"; then
+            if [[ -d "$src$f" ]]; then
+                as_root rm -rf "$f"
+                as_root mkdir -p "$(dirname "$f")"
+                as_root cp -a "$src$f" "$f"
+            else
+                as_root mkdir -p "$(dirname "$f")"
+                as_root cp -a "$src$f" "$f"
+            fi
+            ok "Restored $f"
+            return 0
+        fi
+        return 1
+    }
+
+    plymouth_dir="$(boot_value PLYMOUTH_DIR)"
+    fontconf="$(boot_value FONTCONF)"
+    grub_theme_dir="$(boot_value GRUB_THEME_DIR)"
+    grub_theme_script="$(boot_value GRUB_THEME_SCRIPT)"
+    [[ -n "$plymouth_dir" ]] && as_root rm -rf "$plymouth_dir"
+    [[ -n "$fontconf" ]] && as_root rm -f "$fontconf"
+    [[ -n "$grub_theme_dir" ]] && as_root rm -rf "$grub_theme_dir"
+    [[ -n "$grub_theme_script" ]] && as_root rm -f "$grub_theme_script"
+
+    restore_root_one /etc/plymouth/plymouthd.conf || true
+    if restore_root_one /etc/mkinitcpio.conf; then
+        log "Rebuilding the initramfs without Plymouth"
+        as_root mkinitcpio -P >>"$LOG_FILE" 2>&1 \
+            || warn "Could not rebuild the initramfs; run mkinitcpio -P by hand."
+    else
+        warn "No mkinitcpio.conf backup; remove the plymouth hook by hand."
+    fi
+    restore_root_one /etc/default/grub || true
+    restore_root_one /etc/grub.d/40_custom || true
+    # 30_uefi-firmware is executable in the stock package. Restore that mode
+    # unconditionally; a re-run no longer records the old bit.
+    as_root chmod +x /etc/grub.d/30_uefi-firmware 2>/dev/null || true
+
+    grub_efi_dir="$(boot_value GRUB_EFI_DIR)"
+    [[ -n "$grub_efi_dir" ]] && as_root rm -rf "$grub_efi_dir"
+
+    grub_entry="$(boot_value GRUB_ENTRY)"
+    if [[ -n "$grub_entry" ]]; then
+        as_root efibootmgr -b "$grub_entry" -B >/dev/null 2>&1 || true
+    fi
+    efi_order_before="$(boot_value EFI_ORDER_BEFORE)"
+    if [[ -n "$efi_order_before" ]]; then
+        clean_order=""
+        IFS=, read -ra order_parts <<< "$efi_order_before"
+        for part in "${order_parts[@]}"; do
+            [[ -n "$part" && "$part" != "$grub_entry" ]] || continue
+            [[ -n "$clean_order" ]] && clean_order+=","
+            clean_order+="$part"
+        done
+        [[ -n "$clean_order" ]] && as_root efibootmgr -o "$clean_order" >/dev/null 2>&1 || true
+    fi
+
+    if [[ -f "$STATE_DIR/manifests/boot-grub-created" ]]; then
+        as_root rm -rf /boot/grub
+        rm -f "$STATE_DIR/manifests/boot-grub-created"
+    fi
+    rm -f "$boot_manifest" "$STATE_DIR/manifests/efi-boot-before.txt"
+    ok "Restored the previous boot configuration"
+else
+    log "No boot layer manifest; skipping the boot restore"
+fi
 refresh_ksycoca
 
 # The running session cannot restart plasmashell once its shell package is

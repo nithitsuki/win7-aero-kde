@@ -18,6 +18,7 @@ export SKIP_KDE=0 SKIP_TRASH=0 SKIP_SDDM=0 SKIP_KONSOLE=0 SKIP_SHORTCUTS=0 SKIP_
 export KEEP_ISO=0 FORCE=0 DRY_RUN=0 REINSTALL_ATP=0 REINSTALL_GADGETS=0 GUI=0
 export REINSTALL_SIDEBAR_GADGETS=0
 export REINSTALL_GTK=0 REINSTALL_LINVER=0
+export WIN7_BOOT="${WIN7_BOOT:-0}"
 
 usage() {
     cat <<'EOF'
@@ -41,6 +42,7 @@ Options:
   --skip-konsole      Skip the Command Prompt lookalike
   --skip-shortcuts    Skip Windows-key and screenshot shortcut setup
   --skip-wallpaper    Skip wallpaper download/resize
+  --boot              Install Plymouth, GRUB and the Windows Boot Manager theme
   --skip-verify       Skip the final checks
   --verify-only       Run the preflight and final checks only
   --keep-iso          Keep the Windows 7 ISO and extraction tree
@@ -60,6 +62,7 @@ Environment:
   WIN7_GAMES_DIR=/path/games    Use extracted games instead of the asset cache
   WIN7_PREFIX=/path/pfx         Use a different Wine prefix for games/apps
   PROTON_DIR=/path/Proton       Use a specific Proton runtime
+  WIN7_BOOT=1                   Same as --boot
 EOF
 }
 
@@ -82,6 +85,7 @@ while [[ $# -gt 0 ]]; do
         --skip-konsole)    SKIP_KONSOLE=1 ;;
         --skip-shortcuts)  SKIP_SHORTCUTS=1 ;;
         --skip-wallpaper)  SKIP_WALLPAPER=1 ;;
+        --boot)            WIN7_BOOT=1 ;;
         --skip-verify)     SKIP_VERIFY=1 ;;
         --verify-only)
             export WIN7_VERIFY_ONLY=1
@@ -90,6 +94,7 @@ while [[ $# -gt 0 ]]; do
             SKIP_GTK=1 SKIP_LINVER=1
             SKIP_KDE=1 SKIP_TRASH=1 SKIP_SDDM=1 SKIP_KONSOLE=1 SKIP_SHORTCUTS=1
             SKIP_WALLPAPER=1 SKIP_VERIFY=0
+            WIN7_BOOT=0
             ;;
         --keep-iso)        KEEP_ISO=1 ;;
         --reinstall-atp)   REINSTALL_ATP=1 ;;
@@ -138,6 +143,7 @@ for flag in SKIP_DEPS SKIP_CAPS SKIP_ASSETS SKIP_ATP SKIP_GADGETS \
             SKIP_TRASH SKIP_SDDM SKIP_KONSOLE SKIP_SHORTCUTS SKIP_WALLPAPER; do
     [[ ${!flag} == 1 ]] || TOTAL_STEPS=$((TOTAL_STEPS + 1))
 done
+[[ $WIN7_BOOT == 1 ]] && TOTAL_STEPS=$((TOTAL_STEPS + 1))
 
 progress_label() {
     case "$1" in
@@ -157,6 +163,7 @@ progress_label() {
         70-konsole.sh)         echo "Configuring Command Prompt" ;;
         72-shortcuts.sh)       echo "Configuring shortcuts" ;;
         80-wallpaper.sh)       echo "Setting the wallpaper" ;;
+        84-boot.sh)            echo "Configuring the Windows 7 boot screen" ;;
         90-verify.sh)          echo "Finishing up" ;;
         *)                     echo "Working" ;;
     esac
@@ -196,6 +203,8 @@ run 00-preflight.sh
 [[ $SKIP_KONSOLE   == 1 ]] || run 70-konsole.sh
 [[ $SKIP_SHORTCUTS == 1 ]] || run 72-shortcuts.sh
 [[ $SKIP_WALLPAPER == 1 ]] || run 80-wallpaper.sh
+# The boot layer edits the boot loader, so it only runs when asked for.
+[[ $WIN7_BOOT     == 1 ]] && run 84-boot.sh
 [[ $SKIP_VERIFY    == 1 ]] || run 90-verify.sh
 
 [[ ${WIN7_PROGRESS:-0} == 1 ]] && printf '@@DONE\n'
@@ -221,6 +230,8 @@ icon automatically. From a TTY, log in and re-run
 scripts/55-desktop-trash.sh.
 GTK theme: restart GTK apps (including Firefox) to load Windows 7 Better.
 Windows version dialog: run 'linver'.
+Boot screen: re-run './install.sh --boot' (or WIN7_BOOT=1) to install
+PlymouthVista, GRUB and the Windows Boot Manager menu.
 
 Logs and backups: $STATE_DIR
 Verify later:      "$ROOT/install.sh" --verify-only

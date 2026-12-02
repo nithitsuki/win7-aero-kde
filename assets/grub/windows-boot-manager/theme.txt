@@ -1,0 +1,89 @@
+desktop-image: "bg.tga"
+title-text: ""
+
++ label {
+    top = 1
+    left = 39%
+    text = "Windows Boot Manager"
+    color = "#000000"
+}
+
++ label {
+    top = 60
+    left = 5%
+    text = "Choose an operating system to start, or press C to open command-line."
+    color = "#ffffff"
+}
+
++ label {
+    top = 80
+    left = 5%
+    text = "(Use the arrow keys to highlight your choice, then press ENTER.)"
+    color = "#bfbfbf"
+}
+
++ boot_menu {
+    top = 125
+    left = 10%
+    width = 75%
+    height = 200
+    item_color = "#bfbfbf"
+    selected_item_color = "#000000"
+    selected_item_pixmap_style = "select_*.tga"
+    item_height = 18
+    item_padding = 0
+    item_spacing = 2
+    scrollbar = false
+    icon_width = 0
+    icon_height = 0
+}
+
++ label {
+    top = 350
+    left = 5%
+    text = "To specify an advanced option for this choice, press E."
+    color = "#ffffff"
+}
+
++ label {
+    top = 375
+    left = 5%
+    id = "__timeout__"
+    text = "Seconds until the highlighted choice will be started automatically: %d"
+    color = "#bfbfbf"
+}
+
++ label {
+    top = 430
+    left = 5%
+    text = "Tools:"
+    color = "#ffffff"
+}
+
++ label {
+    top = 460
+    left = 10%
+    text = "Windows Memory Diagnostic"
+    color = "#bfbfbf"
+}
+
++ label {
+    top = 100%-18
+    left = 2%
+    text = "ENTER=Choose"
+    color = "#000000"
+}
+
++ label {
+    top = 100%-18
+    left = 40%
+    text = "C=Command-Line"
+    color = "#000000"
+}
+
++ label {
+    top = 100%-18
+    left = 85%
+    text = "ESC=Cancel"
+    color = "#000000"
+}

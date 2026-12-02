@@ -8,6 +8,8 @@ components together in the right order and verifies the result.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
+│ Boot (opt-in) PlymouthVista splash, GRUB, EFI order          │  84-boot
+├──────────────────────────────────────────────────────────────┤
 │ Session      SDDM theme, AeroThemePlasma session             │  60-sddm
 ├──────────────────────────────────────────────────────────────┤
 │ Shell        SevenStart, SevenTasks, panel, Aero decorations │  40-atp, 50-kde
@@ -49,6 +51,7 @@ configured near the end. Each step remains independently skippable.
 | UAC prompt | `uac-polkit-agent` (built and installed by ATP) | `40-atp` |
 | `winver` dialog | LinVer | `48-linver` |
 | Login screen | ATP SDDM theme | `60-sddm` |
+| Boot screen and boot manager | PlymouthVista plus a Windows Boot Manager GRUB theme | `84-boot` |
 | GTK applications | Windows 7 Better GTK2/3/4 theme | `47-gtk` |
 | Notepad, Paint, WordPad, OSK | Windows 7 binaries from the ISO under Wine | `wine/` |
 | Solitaire, FreeCell, Hearts, Spider, Minesweeper, Chess Titans, Mahjong Titans, Purble Place | Original game files from the ISO under Wine | `49-games` |
@@ -76,6 +79,7 @@ configured near the end. Each step remains independently skippable.
 | `scripts/70-konsole.sh` | Command Prompt profile and launcher |
 | `scripts/72-shortcuts.sh` | Meta → SevenStart, PrintScreen → Spectacle |
 | `scripts/80-wallpaper.sh` | Native-resolution Harmony wallpaper and autostart |
+| `scripts/84-boot.sh` | Optional PlymouthVista splash, GRUB entries, Windows Boot Manager theme and EFI order |
 | `scripts/90-verify.sh` | End-to-end verification |
 | `wine/` | Optional Windows 7 applications layer (independent of the theme) |
 
@@ -91,7 +95,10 @@ configured near the end. Each step remains independently skippable.
 4. `49-games.sh` installs the extracted games into the shared Wine prefix,
    merges their MUI resources and writes launchers.
 5. `50-kde.sh` writes Plasma/KWin configuration and triggers a live reload.
-6. `90-verify.sh` re-reads the resulting configuration and files rather than
+6. `84-boot.sh`, only with `--boot`, installs PlymouthVista and GRUB, writes
+   the four OS entries, and changes the EFI boot order. It keeps rEFInd as the
+   second entry.
+7. `90-verify.sh` re-reads the resulting configuration and files rather than
    trusting the exit codes of the earlier steps.
 
 ## Design constraints
@@ -107,6 +114,12 @@ configured near the end. Each step remains independently skippable.
 - **Reversible by construction.** Destructive steps record manifests and backups
   under `~/.local/share/win7-aero/`; `uninstall.sh` reverses them and restores
   each configuration file for which a backup exists.
+- **The boot layer is opt-in.** `84-boot.sh` changes EFI NVRAM and the boot
+  loader, so it runs only with `--boot`. It never deletes the rEFInd entry,
+  and the uninstaller restores the previous order.
+- **Boot art is upstream art.** The Plymouth theme is PlymouthVista and the
+  GRUB theme is Windows-Boot-Manager-Grub-Theme. Both are vendored with their
+  source commits in `SOURCE.md`; no boot logo is drawn in this repository.
 
 ## Failure handling
 

@@ -30,6 +30,12 @@ record what they change.
   fix a bug. Fix this repository or report the issue upstream.
 - Do not hardcode a moving upstream commit. The branch pins are warnings, not
   locks.
+- Change the boot loader only with `scripts/84-boot.sh` and `--boot`. Keep
+  `/efi/EFI/refind` and the rEFInd EFI entry; they are the fallback. Do not
+  delete another OS's EFI directory.
+- Do not draw boot logos or themes. The boot assets are vendored upstream
+  themes; see `assets/plymouth/plymouthvista/SOURCE.md` and
+  `assets/grub/windows-boot-manager/SOURCE.md`.
 
 ## Preconditions
 
@@ -48,8 +54,9 @@ Stop if a check fails. Do not use `--force` on another distribution.
 
 ```bash
 cd /path/to/win7-aero-kde
-./install.sh --dry-run     # 16 lines, no changes
+./install.sh --dry-run     # 16 lines, no changes (17 with --boot)
 ./install.sh               # 20 to 40 minutes on the first run
+./install.sh --boot        # optional: PlymouthVista, GRUB and the boot menu
 ```
 
 Expected final line: **Setup complete.** with exit code 0.
@@ -71,6 +78,8 @@ qdbus6 --literal org.kde.kglobalaccel /component/plasmashell \
   | grep 'activate application launcher'                              # active Alt+F1
 test -f ~/.config/plasma-workspace/env/50-win7-aero.sh                 # platform theme
 ls -l ~/.win7games-proton/pfx/drive_c/users/*/Pictures                 # symlink
+efibootmgr | sed -n 's/^BootOrder: //p'                                # GRUB first (boot layer)
+grub-script-check /boot/grub/grub.cfg                                 # syntax ok (boot layer)
 ```
 
 3. Manual probes after the first login:
@@ -112,6 +121,11 @@ The Qt5 greeter rejects the theme. Use the Qt6 binary for a preview.
 | WordPad Font group empty | Ribbon combo empty | Wine limit. Native RichEdit DLLs do not fix it |
 | OSK does not start | "Could not start On-Screen Keyboard" | Wine limit. No launcher is installed |
 | Uninstall leaves a black desktop | `starting invalid corona` | Run from the AeroThemePlasma session. The uninstaller restarts the stock shell |
+| Boot step runs by accident | `/etc/default/grub` has `GRUB_DISTRIBUTOR="Windows 7"` | Only run `84-boot.sh` with `WIN7_BOOT=1` |
+| GRUB rescue prompt | `grub-script-check` fails or a theme file is missing | Boot rEFInd, restore the boot files, run `grub-mkconfig` |
+| Plymouth shows the text splash | `lsinitcpio` has no `PlymouthVista` | Select the theme and run `mkinitcpio -P` |
+| `boot.manifest` is lost on a re-run | Uninstall leaves `/boot/grub` or the EFI order | Keep the `boot-grub-created` marker; the manifest is regenerated |
+| Boot menu text is wrong | `10_linux` uses `GRUB_DISTRIBUTOR` | The step renames `Windows 7 Linux` to `Windows 7` in `grub.cfg` |
 
 ## Change a layer
 
@@ -121,6 +135,7 @@ Edit the script that owns the layer, then run only that step:
 cd /path/to/win7-aero-kde
 ROOT="$PWD" bash scripts/50-kde.sh
 ROOT="$PWD" REINSTALL_GTK=1 bash scripts/47-gtk.sh
+ROOT="$PWD" WIN7_BOOT=1 bash scripts/84-boot.sh
 ```
 
 The owner map is in `docs/STATE.md`. Keep every step idempotent and back up
@@ -142,4 +157,6 @@ what you change with `backup_file` or `backup_root_file`.
 - The changed layer works after a fresh login.
 - `uninstall.sh` reverses it.
 - `docs/TESTING.md` records any new pitfall and fix.
+- If the boot layer changed, `--verify-only` still passes and the EFI order
+  still lists rEFInd after GRUB.
 - The commit is on a branch and is not pushed.

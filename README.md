@@ -36,8 +36,9 @@ The full mapping, including which script owns each layer, is in
 
 ## Screenshots
 
-All screenshots are from a real install on Arch with Plasma 6.8.3 at
-2560×1440, not a mock-up.
+The desktop screenshots are from a real install on Arch with Plasma 6.8.3 at
+2560×1440, not a mock-up. The boot screens are renders of the same installed
+theme and assets, captured in QEMU.
 
 | | |
 |---|---|
@@ -53,8 +54,10 @@ All screenshots are from a real install on Arch with Plasma 6.8.3 at
 | System Settings in the Windows 7 style, with Segoe UI and the light sidebar | Notepad from the ISO, Lucida Console 10, rendered at the session DPI |
 | ![WordPad](docs/screenshots/wordpad.png) | ![Paint](docs/screenshots/paint.png) |
 | WordPad with its Windows 7 ribbon | Paint with its Windows 7 ribbon |
-| ![Login screen](docs/screenshots/login.png) | |
-| The SDDM theme with the Windows 7 Ultimate logon screen | |
+| ![Login screen](docs/screenshots/login.png) | ![Boot menu](docs/screenshots/boot-menu.png) |
+| The SDDM theme with the Windows 7 Ultimate logon screen | The Windows Boot Manager menu (GRUB) with the four entries |
+| ![Boot splash](docs/screenshots/boot-splash.png) | |
+| PlymouthVista's Windows 7 "Starting Windows" splash | |
 
 ## Requirements
 
@@ -87,6 +90,7 @@ git clone https://github.com/nithitsuki/win7-aero-kde.git
 cd win7-aero-kde
 ./install.sh          # terminal
 ./install.sh --gui    # Windows 7-style installer
+./install.sh --boot   # also replace the boot menu and splash
 ```
 
 `get.sh` caches the checkout in `~/.cache/win7-aero/repo` and updates it on
@@ -117,6 +121,10 @@ The base conversion is complete without these:
 - **Windows applications** — genuine Notepad, WordPad, Paint and On-Screen
   Keyboard with real icons and matching HiDPI. See
   [docs/WIN7-APPS.md](docs/WIN7-APPS.md).
+- **Windows 7 boot experience** — `./install.sh --boot` installs PlymouthVista,
+  GRUB and a Windows Boot Manager theme, and puts GRUB first in the EFI boot
+  order. rEFInd stays as a fallback. See
+  [docs/INSTALL-LINEAR.md](docs/INSTALL-LINEAR.md#boot-screen-optional).
 
 ## Verify and uninstall
 
@@ -154,8 +162,9 @@ install.sh              orchestrator
 uninstall.sh            reversible teardown
 gui/                    Windows 7-style graphical installer
 lib/common.sh           logging, sudo, backups, helpers
-scripts/                numbered install steps (00 → 90)
-assets/                 Konsole profile, colorscheme, CMD shell, icons, desktop files
+scripts/                numbered install steps (00 → 90, `84-boot.sh` is opt-in)
+assets/                 Konsole profile, colorscheme, CMD shell, icons, desktop files,
+                        PlymouthVista and the Windows Boot Manager GRUB theme
 gadgets/                QML Sidebar gadget ports (art comes from the ISO)
 games/                  Windows 7 games layer (built from the ISO)
 wine/                   optional Windows 7 applications layer
@@ -191,9 +200,18 @@ the matching document when behaviour changes. Before a pull request:
 
 ## Copyright
 
-This repository contains only original scripts, configuration and an original
-SVG icon. It does not redistribute Windows assets or the Harmony wallpaper. The
-installer extracts them from Microsoft images for personal use. Windows, Aero,
-Command Prompt and the Windows 7 artwork are Microsoft trademarks.
+This repository contains original scripts, configuration and an original SVG
+icon. It also vendors two boot themes:
+
+- **PlymouthVista** for the boot splash. The code is MIT licensed; the images
+  are Microsoft assets. Source and commit:
+  `assets/plymouth/plymouthvista/SOURCE.md`.
+- **Windows-Boot-Manager-Grub-Theme** for the GRUB menu. The upstream
+  repository declares no license; it is included with credit. Source and
+  commit: `assets/grub/windows-boot-manager/SOURCE.md`.
+
+The installer extracts the other Windows assets and the Harmony wallpaper from
+Microsoft images for personal use. Windows, Aero, Command Prompt and the
+Windows 7 artwork are Microsoft trademarks.
 
 Licensed under the MIT License; see [LICENSE](LICENSE).

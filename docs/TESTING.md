@@ -243,6 +243,65 @@ limit.
   removed. The script stopped there under `pipefail`. It now handles the
   empty result.
 
+### Boot menu and splash
+
+The boot layer was tested in two stages.
+
+**QEMU, GRUB.** A standalone GRUB EFI image with the vendored
+`windows-boot-manager` theme was booted under OVMF at 1920x1080. The menu
+rendered the Windows Boot Manager header, the four entries, the timeout line
+and the ENTER/C command-line footer. The theme loads `bg.tga`, so the
+`tga` module is required. The first test failed with "theme.txt not found"
+because the test configuration used `$root` without `set root=(memdisk)`; the
+real configuration uses `($root)/boot/grub/...` and is correct.
+
+**QEMU, Plymouth.** The real initramfs hook and the PlymouthVista theme were
+tested with a kernel and a test initramfs without `autodetect`, on virtio-gpu.
+The screen showed the real Windows 7 flag animation, the Segoe UI "Starting
+Windows" text and the copyright line. Two capture problems were test-harness
+issues, not theme issues:
+
+- `console=ttyS0` makes Plymouth force the details/text splash. Use
+  `plymouth.ignore-serial-consoles` when a serial console is attached.
+- `-display none` with a KMS driver does not always produce a usable
+  `screendump`; virtio-gpu with a VGA client did.
+
+Plymouth warns that `label-pango.so` is missing and falls back to
+`label-freetype`. The text still renders in Segoe UI because the initramfs
+hook copies the font declared in `PlymouthVista.plymouth`.
+
+**Live install.** On the test machine the boot step installed GRUB as
+`Boot0004` and moved it to the front of `BootOrder`; rEFInd stayed at `0000`
+in the second position. The generated menu contains exactly:
+
+- `Windows 7` (the current CachyOS root, default)
+- `Windows 10` (chainloads `bootmgfw.efi` from the Windows ESP)
+- `Arch Linux (ARCH_MAIN)` (`/dev/nvme0n1p3`)
+- `Arch Linux (ARCH_ALT_1)` (`/dev/nvme1n1p2`)
+
+`grub-script-check` passes. The initramfs contains the PlymouthVista script,
+its images and `Plymouth.ttf` (Segoe UI). The previous `Ubuntu` EFI entry is
+stale (its root UUID does not exist) and is not added to the menu.
+
+The live reboot test is the remaining check. rEFInd is still in the EFI order
+as the fallback.
+
+Corrections made during this test:
+
+- The first boot script scanned every ext4 and vfat partition, including the
+  mounted root and ESP. `mount -o ro` then warned "would change RO state" and
+  skipped those devices. Skip anything that is already mounted.
+- `grub-mkconfig` writes `grub.cfg` with mode 0600. The step now changes it to
+  0644 so the verification checks can read it.
+- `grub-script-check` must run as root (or after the chmod), not as the user.
+- The © glyph in PlymouthVista's copyright line rendered as a box in the
+  initramfs. The vendored script uses the ASCII `(C)` instead.
+- The PlymouthVista configuration is Windows 7 mode (`UseLegacyBootScreen=0`,
+  `UseShadow=1`, `AuthuiStyle=7`), with the systemd fade helpers disabled
+  (`Pref=3`) and no boot slowdown. The generated text and blur images are
+  committed, so the install does not need ImageMagick.
+- The theme selection and initramfs rebuild are idempotent; a second run
+  skips the hook and rebuilds the image.
 ## Known limits
 
 These items come from AeroThemePlasma or from KDE. This repository does not
@@ -265,8 +324,12 @@ git clone https://github.com/nithitsuki/win7-aero-kde.git
 cd win7-aero-kde
 ./install.sh
 ./install.sh --verify-only
+./install.sh --boot
+./install.sh --verify-only
 ./uninstall.sh
 ```
 
 Use `--dry-run` to print the steps. Use `--keep-iso` to keep the Windows 7
-image for a second run.
+image for a second run. After `--boot`, reboot and confirm that GRUB appears,
+that Windows 7 is the default, and that rEFInd is still selectable from the
+firmware boot menu.

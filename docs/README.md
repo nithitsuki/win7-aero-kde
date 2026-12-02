@@ -2,7 +2,7 @@
 
 | Document | Contents |
 |---|---|
-| [INSTALL-LINEAR.md](INSTALL-LINEAR.md) | Follow in order: every step, its pitfalls, the first login and the smoke test |
+| [INSTALL-LINEAR.md](INSTALL-LINEAR.md) | Follow in order: every step, its pitfalls, the optional Windows 7 boot menu, the first login and the smoke test |
 | [INSTALL.md](INSTALL.md) | One-line and graphical install, requirements, options, usage, verify, uninstall |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Layer model, Windows 7 → KDE conversion map, script responsibilities, design constraints |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Tested reference, component commits, support matrix, Windows image and app status |

@@ -79,6 +79,7 @@ requires `tk`; the launcher prints the package name if it is missing.
 | `--skip-konsole` | Skip the Command Prompt lookalike |
 | `--skip-shortcuts` | Skip Meta and PrintScreen shortcut setup |
 | `--skip-wallpaper` | Skip wallpaper download and resize |
+| `--boot` | Install PlymouthVista, GRUB and the Windows Boot Manager menu |
 | `--skip-verify` | Skip the final checks |
 | `--verify-only` | Run the preflight and final checks only |
 | `--keep-iso` | Keep the ISO and WIM extraction tree |

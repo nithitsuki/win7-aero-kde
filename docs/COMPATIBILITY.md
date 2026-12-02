@@ -14,6 +14,8 @@ Tested configuration, last verified on 2026-11-29.
 | Konsole | 26.08.3 |
 | Spectacle | 6.8.3 |
 | SDDM | 0.21.0 (Qt6 greeter) |
+| GRUB (opt-in boot layer) | 2:2.16-1.1 |
+| Plymouth (opt-in boot layer) | 26.134.222-5 |
 | Monitor | 2560×1440 at 1.5× scale (logical 1707×960) |
 
 ## Component commits
@@ -35,6 +37,8 @@ moved; nothing is enforced, and AeroThemePlasma tracks its `Plasma/6.8` branch.
 | AeroShell Gadgets | `b2e999165eb92c9fdd7f712e368531a205af1b70` (`master`) |
 | Windows-7-Better GTK | `53d0072591167404cafc4615b5389365adff1152` |
 | LinVer | `v1.0.0` (version pin) |
+| PlymouthVista (boot splash) | `e2b9605a7b4d649bb0e314cce8bbe9912633cfef` |
+| Windows-Boot-Manager-Grub-Theme | `3caaa394f3f2f8b00c0dad28d45d2a930999efdb` |
 
 The Sidebar gadget ports in `gadgets/` are local packages, so they have no
 upstream commit.

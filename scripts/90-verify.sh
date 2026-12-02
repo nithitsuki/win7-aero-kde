@@ -112,6 +112,34 @@ if command -v sddm >/dev/null 2>&1; then
     fi
 fi
 
+if [[ -f "$STATE_DIR/manifests/boot.manifest" ]]; then
+    check "PlymouthVista theme installed" \
+        test -f /usr/share/plymouth/themes/PlymouthVista/PlymouthVista.script
+    check "Plymouth theme selected" \
+        grep -qx 'Theme=PlymouthVista' /etc/plymouth/plymouthd.conf
+    check "Plymouth hook in mkinitcpio" \
+        grep -qE '^HOOKS=.*\bplymouth\b' /etc/mkinitcpio.conf
+    check "Windows Boot Manager GRUB theme" \
+        test -f /boot/grub/themes/windows-boot-manager/theme.txt
+    check "GRUB menu has Windows 7" \
+        grep -q "menuentry 'Windows 7'" /boot/grub/grub.cfg
+    check "GRUB menu has Windows 10" \
+        grep -q 'Windows 10' /boot/grub/grub.cfg
+    check "GRUB menu has ARCH_MAIN" \
+        grep -q "Arch Linux (ARCH_MAIN)" /boot/grub/grub.cfg
+    check "GRUB menu has ARCH_ALT_1" \
+        grep -q "Arch Linux (ARCH_ALT_1)" /boot/grub/grub.cfg
+    check "GRUB quiet splash options" \
+        grep -q 'quiet loglevel=3 splash' /boot/grub/grub.cfg
+    check "GRUB is the first EFI entry" bash -c \
+        'n=$(efibootmgr | sed -n "s/^Boot\([0-9A-Fa-f]\{4\}\)\* *GRUB.*/\1/p" | head -1); o=$(efibootmgr | sed -n "s/^BootOrder: *//p" | head -1); [ -n "$n" ] && [ "${o%%,*}" = "$n" ]'
+    if sudo -n true 2>/dev/null; then
+        check "PlymouthVista in initramfs" bash -c \
+            'sudo -n lsinitcpio /boot/initramfs-linux-zen.img 2>/dev/null | grep -q PlymouthVista'
+    else
+        warn "Skipping the initramfs check: sudo is not available without a password."
+    fi
+fi
 echo
 if [[ $failures -eq 0 ]]; then
     ok "All checks passed"
