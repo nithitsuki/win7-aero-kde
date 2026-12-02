@@ -248,8 +248,8 @@ Pitfalls:
   it already is for rEFInd.
 - The other Linux entries use the kernel names on those roots. Re-run
   `./install.sh --boot` after a kernel change on another root.
-- The menu is drawn at 1920x1080. The kernel and Plymouth then use the panel's
-  native mode.
+- The menu is drawn at 1280x720, which scales cleanly on a 2560x1440 panel. The
+  kernel and Plymouth then use the panel's native mode.
 - If the firmware still starts rEFInd, choose GRUB in the firmware boot menu.
   `sudo efibootmgr` shows the order.
 

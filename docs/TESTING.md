@@ -248,7 +248,9 @@ limit.
 The boot layer was tested in two stages.
 
 **QEMU, GRUB.** A standalone GRUB EFI image with the vendored
-`windows-boot-manager` theme was booted under OVMF at 1920x1080. The menu
+`windows-boot-manager` theme was booted under OVMF at 1280x720. That mode is
+16:9, so it fills a 2560x1440 panel at an exact 2x scale; the theme keeps its
+pixel layout. The menu
 rendered the Windows Boot Manager header, the four entries, the timeout line
 and the ENTER/C command-line footer. The theme loads `bg.tga`, so the
 `tga` module is required. The first test failed with "theme.txt not found"
@@ -302,6 +304,10 @@ Corrections made during this test:
   committed, so the install does not need ImageMagick.
 - The theme selection and initramfs rebuild are idempotent; a second run
   skips the hook and rebuilds the image.
+- The theme was designed for a small canvas. At 1920x1080 the text was tiny
+  and the block sat in the top-left corner. GRUB now runs at 1280x720, which
+  maps 2x to the 2560x1440 panel; the kernel and Plymouth still use the native
+  mode. The menu is still top-left, as the Windows Boot Manager is.
 ## Known limits
 
 These items come from AeroThemePlasma or from KDE. This repository does not
