@@ -285,8 +285,10 @@ in the second position. The generated menu contains exactly:
 its images and `Plymouth.ttf` (Segoe UI). The previous `Ubuntu` EFI entry is
 stale (its root UUID does not exist) and is not added to the menu.
 
-The live reboot test is the remaining check. rEFInd is still in the EFI order
-as the fallback.
+The first live reboot test passed: the Windows Boot Manager menu appeared and
+Windows 7 booted. A later kernel update regenerated the menu and exposed the
+regression described below; the postprocess hook fixes it. rEFInd remains in
+the EFI order as the fallback.
 
 Corrections made during this test:
 
@@ -308,6 +310,45 @@ Corrections made during this test:
   and the block sat in the top-left corner. GRUB now runs at 1280x720, which
   maps 2x to the 2560x1440 panel; the kernel and Plymouth still use the native
   mode. The menu is still top-left, as the Windows Boot Manager is.
+### Desktop tools and the kernel-update GRUB regression
+
+The performance icons were tested by running the helper directly:
+
+- `win7-perf ultra-low` → `powerprofilesctl get` = `power-saver`
+- `win7-perf medium` → `balanced`
+- `win7-perf performance` → `performance`
+- the original `performance` profile was restored at the end
+
+The theme switch was tested both ways. Dark mode changed the KDE colour scheme
+to `KvDark`, the Kvantum theme to `KvDark`, the GTK 3/4 preference to dark,
+GSettings to `prefer-dark`, the environment to `GTK_THEME=Windows-7-Better:dark`
+and `COLORFGBG=15;0`, generated `harmony-dark-2560x1440.jpg`, and updated the
+wallpaper autostart. Light mode restored `Aero`, `Windows7Aero`,
+`prefer-light`, the light Harmony render and `COLORFGBG=0;15`. Four desktop
+icons and both helpers are present, and `--verify-only` passes.
+
+A kernel update exposed a boot regression. The new `linux-cachyos-eac` kernel
+ran `grub-mkconfig`, which reverted the title to
+`Windows 7 Linux, with Linux ...` and added a second Linux entry. The old
+post-processing sed also matched both entries and would have produced two
+identical "Windows 7" titles. The fix:
+
+- `win7-grub-postprocess` keeps only the entry for the running kernel
+  (`/usr/lib/modules/$(uname -r)/pkgbase`), renames it to `Windows 7`, and
+  removes the other kernel entries.
+- `/etc/pacman.d/hooks/99-win7-grub.hook` runs it after kernel/grub updates.
+- The Python matcher reads only the real `linux <kernel>` line; the previous
+  regex also matched `echo 'Loading Linux ...'`, which made it choose the
+  wrong kernel.
+- The root scan now uses `lsblk -no UUID/LABEL` instead of `blkid`; `blkid`
+  returned an empty UUID for the unmounted `ARCH_ALT_1` root, so that entry
+  disappeared.
+- A mounted partition is inspected at its existing mountpoint instead of
+  being skipped.
+
+The menu is back to exactly Windows 7 (the running `linux-cachyos-eac`),
+Windows 10, Arch Linux (ARCH_MAIN) and Arch Linux (ARCH_ALT_1).
+
 ## Known limits
 
 These items come from AeroThemePlasma or from KDE. This repository does not

@@ -14,7 +14,7 @@ export SKIP_DEPS=0 SKIP_CAPS=0 SKIP_ASSETS=0 SKIP_ATP=0 SKIP_GADGETS=0
 export SKIP_GAMES=0
 export SKIP_SIDEBAR_GADGETS=0
 export SKIP_GTK=0 SKIP_LINVER=0
-export SKIP_KDE=0 SKIP_TRASH=0 SKIP_SDDM=0 SKIP_KONSOLE=0 SKIP_SHORTCUTS=0 SKIP_WALLPAPER=0 SKIP_VERIFY=0
+export SKIP_KDE=0 SKIP_TRASH=0 SKIP_SDDM=0 SKIP_KONSOLE=0 SKIP_SHORTCUTS=0 SKIP_WALLPAPER=0 SKIP_EXTRAS=0 SKIP_VERIFY=0
 export KEEP_ISO=0 FORCE=0 DRY_RUN=0 REINSTALL_ATP=0 REINSTALL_GADGETS=0 GUI=0
 export REINSTALL_SIDEBAR_GADGETS=0
 export REINSTALL_GTK=0 REINSTALL_LINVER=0
@@ -42,6 +42,7 @@ Options:
   --skip-konsole      Skip the Command Prompt lookalike
   --skip-shortcuts    Skip Windows-key and screenshot shortcut setup
   --skip-wallpaper    Skip wallpaper download/resize
+  --skip-extras       Skip the performance and Switch Theme desktop icons
   --boot              Install Plymouth, GRUB and the Windows Boot Manager theme
   --skip-verify       Skip the final checks
   --verify-only       Run the preflight and final checks only
@@ -85,6 +86,7 @@ while [[ $# -gt 0 ]]; do
         --skip-konsole)    SKIP_KONSOLE=1 ;;
         --skip-shortcuts)  SKIP_SHORTCUTS=1 ;;
         --skip-wallpaper)  SKIP_WALLPAPER=1 ;;
+        --skip-extras)     SKIP_EXTRAS=1 ;;
         --boot)            WIN7_BOOT=1 ;;
         --skip-verify)     SKIP_VERIFY=1 ;;
         --verify-only)
@@ -93,7 +95,7 @@ while [[ $# -gt 0 ]]; do
             SKIP_SIDEBAR_GADGETS=1 SKIP_GAMES=1
             SKIP_GTK=1 SKIP_LINVER=1
             SKIP_KDE=1 SKIP_TRASH=1 SKIP_SDDM=1 SKIP_KONSOLE=1 SKIP_SHORTCUTS=1
-            SKIP_WALLPAPER=1 SKIP_VERIFY=0
+            SKIP_WALLPAPER=1 SKIP_EXTRAS=1 SKIP_VERIFY=0
             WIN7_BOOT=0
             ;;
         --keep-iso)        KEEP_ISO=1 ;;
@@ -140,7 +142,8 @@ TOTAL_STEPS=1   # preflight always runs
 [[ $SKIP_VERIFY == 1 ]] || TOTAL_STEPS=$((TOTAL_STEPS + 1))
 for flag in SKIP_DEPS SKIP_CAPS SKIP_ASSETS SKIP_ATP SKIP_GADGETS \
             SKIP_SIDEBAR_GADGETS SKIP_GTK SKIP_LINVER SKIP_GAMES SKIP_KDE \
-            SKIP_TRASH SKIP_SDDM SKIP_KONSOLE SKIP_SHORTCUTS SKIP_WALLPAPER; do
+            SKIP_TRASH SKIP_SDDM SKIP_KONSOLE SKIP_SHORTCUTS SKIP_WALLPAPER \
+            SKIP_EXTRAS; do
     [[ ${!flag} == 1 ]] || TOTAL_STEPS=$((TOTAL_STEPS + 1))
 done
 [[ $WIN7_BOOT == 1 ]] && TOTAL_STEPS=$((TOTAL_STEPS + 1))
@@ -164,6 +167,7 @@ progress_label() {
         72-shortcuts.sh)       echo "Configuring shortcuts" ;;
         80-wallpaper.sh)       echo "Setting the wallpaper" ;;
         84-boot.sh)            echo "Configuring the Windows 7 boot screen" ;;
+        85-desktop-extras.sh)  echo "Adding desktop tools" ;;
         90-verify.sh)          echo "Finishing up" ;;
         *)                     echo "Working" ;;
     esac
@@ -205,6 +209,7 @@ run 00-preflight.sh
 [[ $SKIP_WALLPAPER == 1 ]] || run 80-wallpaper.sh
 # The boot layer edits the boot loader, so it only runs when asked for.
 [[ $WIN7_BOOT     == 1 ]] && run 84-boot.sh
+[[ $SKIP_EXTRAS    == 1 ]] || run 85-desktop-extras.sh
 [[ $SKIP_VERIFY    == 1 ]] || run 90-verify.sh
 
 [[ ${WIN7_PROGRESS:-0} == 1 ]] && printf '@@DONE\n'
@@ -232,6 +237,8 @@ GTK theme: restart GTK apps (including Firefox) to load Windows 7 Better.
 Windows version dialog: run 'linver'.
 Boot screen: re-run './install.sh --boot' (or WIN7_BOOT=1) to install
 PlymouthVista, GRUB and the Windows Boot Manager menu.
+Desktop tools: the Ultra Low, Medium and Performance power icons and the
+Switch Theme icon are on the desktop.
 
 Logs and backups: $STATE_DIR
 Verify later:      "$ROOT/install.sh" --verify-only

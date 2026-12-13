@@ -90,6 +90,15 @@ check "Windows-key shortcut autostart" test -f "$HOME/.config/autostart/win7-sho
 check "Run shortcut (Win+R)" test -f "$HOME/.local/share/applications/win7-run.desktop"
 check "Task Manager shortcut (Ctrl+Shift+Esc)" test -f "$HOME/.local/share/applications/win7-task-manager.desktop"
 check "System properties shortcut (Win+Pause)" test -f "$HOME/.local/share/applications/win7-system-properties.desktop"
+if [[ -f "$STATE_DIR/manifests/desktop-extras.manifest" ]]; then
+    check "Performance profile helper" test -x "$HOME/.local/bin/win7-perf"
+    check "Theme switch helper" test -x "$HOME/.local/bin/win7-theme-toggle"
+    desktop_dir="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
+    [[ -n "$desktop_dir" ]] || desktop_dir="$HOME/Desktop"
+    for icon_name in "Ultra Low Performance" "Medium Performance" "Performance" "Switch Theme"; do
+        check "Desktop icon: $icon_name" test -f "$desktop_dir/$icon_name.desktop"
+    done
+fi
 check "Stock launcher no longer uses Meta" \
     bash -c '[[ "$(kreadconfig6 --file kglobalshortcutsrc --group plasmashell --key "activate application launcher")" == Alt+F1* ]]'
 check "Command Prompt launcher" test -x "$HOME/.local/bin/cmd"

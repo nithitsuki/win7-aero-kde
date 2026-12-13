@@ -16,6 +16,9 @@ PKGS=(
     # The Windows 7 games play their intro movies through Wine's GStreamer
     # backend. Without these the game exits before the window appears.
     gst-plugins-ugly gst-plugins-bad
+    # The desktop power icons use power-profiles-daemon; notify-send is used
+    # by the profile and theme switches.
+    power-profiles-daemon libnotify
     7zip aria2 icoutils imagemagick python tk uv
     xdg-user-dirs
 )

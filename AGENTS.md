@@ -54,7 +54,7 @@ Stop if a check fails. Do not use `--force` on another distribution.
 
 ```bash
 cd /path/to/win7-aero-kde
-./install.sh --dry-run     # 16 lines, no changes (17 with --boot)
+./install.sh --dry-run     # 18 lines, no changes (19 with --boot)
 ./install.sh               # 20 to 40 minutes on the first run
 ./install.sh --boot        # optional: PlymouthVista, GRUB and the boot menu
 ```
@@ -82,7 +82,15 @@ efibootmgr | sed -n 's/^BootOrder: //p'                                # GRUB fi
 grub-script-check /boot/grub/grub.cfg                                 # syntax ok (boot layer)
 ```
 
-3. Manual probes after the first login:
+3. Desktop tools:
+
+```bash
+test -x ~/.local/bin/win7-perf
+test -x ~/.local/bin/win7-theme-toggle
+ls ~/Desktop/"Ultra Low Performance.desktop" ~/Desktop/"Switch Theme.desktop"
+```
+
+4. Manual probes after the first login:
 
 | Probe | Expected |
 |---|---|
@@ -96,6 +104,9 @@ grub-script-check /boot/grub/grub.cfg                                 # syntax o
 | `linver` | About Windows |
 | `pkexec /bin/true` | The UAC prompt |
 | System Settings | Light sidebar, Segoe UI, smooth text |
+| Ultra Low Performance icon | `powerprofilesctl get` prints `power-saver` |
+| Performance icon | `powerprofilesctl get` prints `performance` |
+| Switch Theme icon | KDE, GTK, Kvantum and wallpaper switch; click again to return |
 | `sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/sddm-theme-mod` | The Windows 7 login screen |
 
 The Qt5 greeter rejects the theme. Use the Qt6 binary for a preview.
@@ -125,7 +136,10 @@ The Qt5 greeter rejects the theme. Use the Qt6 binary for a preview.
 | GRUB rescue prompt | `grub-script-check` fails or a theme file is missing | Boot rEFInd, restore the boot files, run `grub-mkconfig` |
 | Plymouth shows the text splash | `lsinitcpio` has no `PlymouthVista` | Select the theme and run `mkinitcpio -P` |
 | `boot.manifest` is lost on a re-run | Uninstall leaves `/boot/grub` or the EFI order | Keep the `boot-grub-created` marker; the manifest is regenerated |
-| Boot menu text is wrong | `10_linux` uses `GRUB_DISTRIBUTOR` | The step renames `Windows 7 Linux` to `Windows 7` in `grub.cfg` |
+| Boot menu text is wrong | `10_linux` uses `GRUB_DISTRIBUTOR` | `win7-grub-postprocess` renames the running-kernel entry; the pacman hook repeats it |
+| Extra kernel entry in GRUB | A kernel update regenerated `grub.cfg` | Run `/usr/local/bin/win7-grub-postprocess`; check `99-win7-grub.hook` |
+| Power icons do nothing | `power-profiles-daemon` is missing | Install it; the icons call `powerprofilesctl` |
+| Switch Theme does nothing | No Plasma session or `plasma-apply-*` missing | Run from Plasma; check the commands exist |
 
 ## Change a layer
 
@@ -136,6 +150,7 @@ cd /path/to/win7-aero-kde
 ROOT="$PWD" bash scripts/50-kde.sh
 ROOT="$PWD" REINSTALL_GTK=1 bash scripts/47-gtk.sh
 ROOT="$PWD" WIN7_BOOT=1 bash scripts/84-boot.sh
+ROOT="$PWD" bash scripts/85-desktop-extras.sh
 ```
 
 The owner map is in `docs/STATE.md`. Keep every step idempotent and back up

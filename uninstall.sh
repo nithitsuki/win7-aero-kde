@@ -220,6 +220,29 @@ elif [[ -f "$trash_manifest" ]]; then
     warn "Keeping $trash_manifest; the desktop file is still in place."
 fi
 
+log "Removing the performance and theme desktop icons"
+extras_manifest="$STATE_DIR/manifests/desktop-extras.manifest"
+if [[ -f "$extras_manifest" ]]; then
+    while IFS= read -r line; do
+        case "$line" in
+            DESKTOP_ICON=*)
+                icon_file="${line#DESKTOP_ICON=}"
+                if [[ -e "$icon_file" || -L "$icon_file" ]]; then
+                    if grep -qx 'X-Win7Aero-Installer=true' "$icon_file" 2>/dev/null; then
+                        rm -f "$icon_file"
+                    else
+                        warn "Leaving $icon_file in place; it is not the icon this installer created."
+                    fi
+                fi
+                ;;
+        esac
+    done < "$extras_manifest"
+    rm -f "$extras_manifest"
+fi
+rm -f "$HOME/.local/bin/win7-perf" "$HOME/.local/bin/win7-theme-toggle"
+rm -f "$HOME/.config/environment.d/51-win7-theme.conf" \
+    "$HOME/.config/plasma-workspace/env/51-win7-theme.sh"
+
 log "Removing Windows 7 Better GTK theme"
 rm -rf "$HOME/.themes/Windows-7-Better"
 
@@ -483,6 +506,8 @@ if [[ -f "$boot_manifest" ]]; then
     [[ -n "$fontconf" ]] && as_root rm -f "$fontconf"
     [[ -n "$grub_theme_dir" ]] && as_root rm -rf "$grub_theme_dir"
     [[ -n "$grub_theme_script" ]] && as_root rm -f "$grub_theme_script"
+    as_root rm -f /usr/local/bin/win7-grub-postprocess \
+        /etc/pacman.d/hooks/99-win7-grub.hook
 
     restore_root_one /etc/plymouth/plymouthd.conf || true
     if restore_root_one /etc/mkinitcpio.conf; then
@@ -551,6 +576,7 @@ date +%Y%m%d-%H%M%S > "$STATE_DIR/manifests/backup-epoch"
 if [[ $PURGE == 1 ]]; then
     warn "Deleting $STATE_DIR"
     rm -rf "$STATE_DIR"
+    rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/win7-aero"
 fi
 
 ok "Uninstall complete. Log out and back in."

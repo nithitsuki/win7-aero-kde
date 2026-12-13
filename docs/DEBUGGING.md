@@ -195,6 +195,22 @@ The Wine folder links are easy to check:
 ls -l ~/.win7games-proton/pfx/drive_c/users/*/Pictures
 ```
 
+### Desktop tools
+
+```bash
+~/.local/bin/win7-perf status
+~/.local/bin/win7-theme-toggle --status
+cat ~/.local/state/win7-aero/perf ~/.local/state/win7-aero/theme 2>/dev/null
+kreadconfig6 --file kdeglobals --group General --key ColorScheme
+kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme
+kreadconfig6 --file gtk-3.0/settings.ini --group Settings --key gtk-application-prefer-dark-theme
+gsettings get org.gnome.desktop.interface color-scheme
+cat ~/.config/environment.d/51-win7-theme.conf 2>/dev/null
+```
+
+Expected light: `Aero`, `Windows7Aero`, `false`, `'prefer-light'`.
+Expected dark: `KvDark`, `KvDark`, `true`, `'prefer-dark'`.
+
 ### Boot layer
 
 Check the loader and the generated menu:
@@ -205,12 +221,18 @@ sudo grep -E '^menuentry|^submenu' /boot/grub/grub.cfg
 sudo grub-script-check /boot/grub/grub.cfg
 ```
 
-Check the splash:
+Check the menu post-processor and the splash:
 
 ```bash
+ls -l /usr/local/bin/win7-grub-postprocess /etc/pacman.d/hooks/99-win7-grub.hook
+sudo /usr/local/bin/win7-grub-postprocess
 plymouth-set-default-theme
 sudo lsinitcpio /boot/initramfs-linux-zen.img | grep PlymouthVista
 ```
+
+`win7-grub-postprocess` keeps only the running kernel's Linux entry, renames
+it to `Windows 7` and drops the other kernels. The pacman hook runs it after
+kernel and GRUB updates.
 
 If GRUB fails, boot rEFInd from the firmware menu. It stays in the EFI order
 after GRUB. Restore the pre-boot-layer files from the oldest backup and

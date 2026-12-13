@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# Switch the Windows 7 desktop between the Aero light theme and a dark theme.
+# The dark side uses the existing KvDark palette/Kvantum theme, the dark GTK
+# stylesheet, and a darkened Harmony wallpaper. No new theme files are drawn.
+set -u
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/win7-aero"
+STATE="$STATE_DIR/theme"
+WP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/win7-aero/wallpapers"
+ENV_FILE="$HOME/.config/environment.d/51-win7-theme.conf"
+PLASMA_ENV="$HOME/.config/plasma-workspace/env/51-win7-theme.sh"
+AUTOSTART="$HOME/.config/autostart/atp-wallpaper.desktop"
+
+say() { printf '%s\n' "$*"; }
+warn() { printf 'win7-theme: %s\n' "$*" >&2; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+current="light"
+if [[ -f "$STATE" ]]; then
+    current="$(cat "$STATE" 2>/dev/null || true)"
+fi
+if [[ "$current" != light && "$current" != dark ]]; then
+    scheme="$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)"
+    case "$scheme" in
+        *Dark*|KvDark|BreezeDark) current=dark ;;
+        *) current=light ;;
+    esac
+fi
+
+case "${1:-toggle}" in
+    --light|light) target=light ;;
+    --dark|dark) target=dark ;;
+    --status|status) say "$current"; exit 0 ;;
+    --toggle|toggle|"") [[ "$current" == dark ]] && target=light || target=dark ;;
+    *)
+        printf 'Usage: %s [--light|--dark|--toggle|--status]\n' "${0##*/}" >&2
+        exit 2
+        ;;
+esac
+
+if [[ "$target" == dark ]]; then
+    scheme=KvDark
+    kvtheme=KvDark
+    gtk_theme="Windows-7-Better:dark"
+    gtk_dark=true
+    color_scheme=prefer-dark
+    colorfgbg="15;0"
+    label=Dark
+else
+    scheme=Aero
+    kvtheme=Windows7Aero
+    gtk_theme="Windows-7-Better"
+    gtk_dark=false
+    color_scheme=prefer-light
+    colorfgbg="0;15"
+    label=Light
+fi
+
+# KDE palette and Plasma style. Seven-Black is the Windows 7 panel style and
+# is already dark, so the taskbar stays consistent in both modes.
+if have plasma-apply-colorscheme; then
+    plasma-apply-colorscheme "$scheme" >/dev/null 2>&1 || warn "could not apply $scheme"
+else
+    kwriteconfig6 --file kdeglobals --group General --key ColorScheme "$scheme" 2>/dev/null || true
+fi
+if have plasma-apply-desktoptheme; then
+    plasma-apply-desktoptheme Seven-Black >/dev/null 2>&1 || true
+fi
+kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle kvantum 2>/dev/null || true
+
+# Qt widget style. Running applications pick this up when they restart.
+kwriteconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme "$kvtheme" 2>/dev/null || true
+if have kvantummanager; then
+    kvantummanager --set "$kvtheme" >/dev/null 2>&1 || true
+fi
+
+# GTK 3/4 and libadwaita.
+for v in 3.0 4.0; do
+    kwriteconfig6 --file "gtk-$v/settings.ini" --group Settings \
+        --key gtk-theme-name "Windows-7-Better" 2>/dev/null || true
+    kwriteconfig6 --file "gtk-$v/settings.ini" --group Settings \
+        --key gtk-application-prefer-dark-theme "$gtk_dark" 2>/dev/null || true
+done
+if have gsettings && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.desktop.interface; then
+    gsettings set org.gnome.desktop.interface gtk-theme "Windows-7-Better" 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface color-scheme "$color_scheme" 2>/dev/null || true
+fi
+
+# Wallpaper: use the largest Harmony render for light and a darkened copy for
+# dark. The copy is generated from the same source, not committed as an asset.
+light_wall="$(find "$WP_DIR" -maxdepth 1 -type f -name 'harmony-*.jpg' \
+    ! -name 'harmony-dark-*' ! -name 'harmony-source.jpg' \
+    -printf '%s %p\n' 2>/dev/null | sort -nr | head -1 | cut -d' ' -f2-)"
+if [[ -z "$light_wall" && -f "$WP_DIR/harmony-source.jpg" ]]; then
+    light_wall="$WP_DIR/harmony-source.jpg"
+fi
+
+wall=""
+if [[ -n "$light_wall" ]]; then
+    base="$(basename "$light_wall")"
+    dark_wall="$WP_DIR/harmony-dark-${base#harmony-}"
+    if [[ "$target" == dark ]]; then
+        if [[ ! -f "$dark_wall" || "$light_wall" -nt "$dark_wall" ]]; then
+            if have magick; then
+                magick "$light_wall" -modulate 35,75,100 -quality 95 "$dark_wall" 2>/dev/null \
+                    || warn "could not create the dark wallpaper"
+            elif have convert; then
+                convert "$light_wall" -modulate 35,75,100 -quality 95 "$dark_wall" 2>/dev/null \
+                    || warn "could not create the dark wallpaper"
+            fi
+        fi
+        [[ -f "$dark_wall" ]] && wall="$dark_wall"
+    else
+        wall="$light_wall"
+    fi
+fi
+
+if [[ -n "$wall" ]]; then
+    if have plasma-apply-wallpaperimage; then
+        plasma-apply-wallpaperimage "$wall" >/dev/null 2>&1 || warn "could not apply $wall"
+    else
+        warn "plasma-apply-wallpaperimage is missing"
+    fi
+    mkdir -p "$(dirname "$AUTOSTART")"
+    cat > "$AUTOSTART" <<EOF
+[Desktop Entry]
+Type=Application
+Name=ATP Wallpaper
+Comment=Keep the Windows 7 wallpaper at native resolution
+Exec=sh -c 'sleep 8; plasma-apply-wallpaperimage "$wall"'
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel
+NoDisplay=true
+EOF
+else
+    warn "no Harmony wallpaper found; leaving the wallpaper alone"
+fi
+
+# Environment for new applications and the next login.
+mkdir -p "$(dirname "$ENV_FILE")" "$(dirname "$PLASMA_ENV")"
+cat > "$ENV_FILE" <<EOF
+GTK_THEME=$gtk_theme
+COLORFGBG=$colorfgbg
+EOF
+cat > "$PLASMA_ENV" <<EOF
+export GTK_THEME="$gtk_theme"
+export COLORFGBG="$colorfgbg"
+EOF
+if have systemctl; then
+    systemctl --user set-environment GTK_THEME="$gtk_theme" COLORFGBG="$colorfgbg" 2>/dev/null || true
+fi
+export GTK_THEME="$gtk_theme"
+export COLORFGBG="$colorfgbg"
+if have dbus-update-activation-environment; then
+    dbus-update-activation-environment --systemd GTK_THEME COLORFGBG 2>/dev/null || true
+fi
+
+mkdir -p "$STATE_DIR"
+printf '%s\n' "$target" > "$STATE"
+if have notify-send; then
+    notify-send -i preferences-desktop-theme-global "Windows 7 theme" "$label theme applied" 2>/dev/null || true
+fi
+say "$label theme applied"

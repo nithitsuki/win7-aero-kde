@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = linux*
+Target = grub
+
+[Action]
+Description = Restoring the Windows 7 GRUB menu...
+When = PostTransaction
+Exec = /usr/local/bin/win7-grub-postprocess

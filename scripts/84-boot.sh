@@ -200,11 +200,19 @@ EOF
 windows_found=0
 while IFS= read -r part; do
     [[ -n "$part" ]] || continue
-    findmnt -rn -S "/dev/$part" >/dev/null 2>&1 && continue
-    mnt="$(mktemp -d)"
-    if as_root mount -o ro "/dev/$part" "$mnt" 2>/dev/null; then
-        if [[ $windows_found == 0 && -f "$mnt/EFI/Microsoft/Boot/bootmgfw.efi" ]]; then
-            cat >> "$custom_tmp" <<'EOF'
+    did_mount=0
+    if mounted_mp="$(findmnt -rn -o TARGET -S "/dev/$part" | head -1)" && [[ -n "$mounted_mp" ]]; then
+        mnt="$mounted_mp"
+    else
+        mnt="$(mktemp -d)"
+        if ! as_root mount -o ro "/dev/$part" "$mnt" 2>/dev/null; then
+            rmdir "$mnt" 2>/dev/null || true
+            continue
+        fi
+        did_mount=1
+    fi
+    if [[ $windows_found == 0 && -f "$mnt/EFI/Microsoft/Boot/bootmgfw.efi" ]]; then
+        cat >> "$custom_tmp" <<'EOF'
 menuentry "Windows 10" --class windows {
     insmod part_gpt
     insmod fat
@@ -213,38 +221,47 @@ menuentry "Windows 10" --class windows {
     chainloader /EFI/Microsoft/Boot/bootmgfw.efi
 }
 EOF
-            windows_found=1
-        fi
-        as_root umount "$mnt"
+        windows_found=1
     fi
-    rmdir "$mnt" 2>/dev/null || true
+    if [[ $did_mount == 1 ]]; then
+        as_root umount "$mnt"
+        rmdir "$mnt" 2>/dev/null || true
+    fi
 done < <(lsblk -rno NAME,FSTYPE | awk '$2 == "vfat" { print $1 }')
 
 # Other Linux roots: direct kernel entries with the labels the user asked for.
 current_uuid="$(findmnt -n -o UUID / 2>/dev/null || true)"
 while IFS= read -r part; do
     [[ -n "$part" ]] || continue
-    findmnt -rn -S "/dev/$part" >/dev/null 2>&1 && continue
-    mnt="$(mktemp -d)"
-    if as_root mount -o ro "/dev/$part" "$mnt" 2>/dev/null; then
-        if [[ -f "$mnt/etc/os-release" ]]; then
-            uuid="$(blkid -s UUID -o value "/dev/$part" 2>/dev/null || true)"
-            label="$(blkid -s LABEL -o value "/dev/$part" 2>/dev/null || true)"
-            if [[ -n "$uuid" && "$uuid" != "$current_uuid" ]]; then
-                kernel="$(find "$mnt/boot" -maxdepth 1 -type f -name 'vmlinuz-*' 2>/dev/null | sort -V | tail -1)"
-                if [[ -n "$kernel" ]]; then
-                    kname="${kernel##*/vmlinuz-}"
-                    initrd="$mnt/boot/initramfs-$kname.img"
-                    [[ -f "$initrd" ]] || initrd="$(find "$mnt/boot" -maxdepth 1 -type f -name 'initramfs-*.img' 2>/dev/null | sort -V | tail -1)"
-                    if [[ -f "$initrd" ]]; then
-                        krel="${kernel#"$mnt"}"
-                        irel="${initrd#"$mnt"}"
-                        ucode=""
-                        for u in "$mnt/boot/amd-ucode.img" "$mnt/boot/intel-ucode.img"; do
-                            [[ -f "$u" ]] && { ucode="${u#"$mnt"} "; break; }
-                        done
-                        title="Arch Linux (${label:-$part})"
-                        cat >> "$custom_tmp" <<EOF
+    did_mount=0
+    if mounted_mp="$(findmnt -rn -o TARGET -S "/dev/$part" | head -1)" && [[ -n "$mounted_mp" ]]; then
+        mnt="$mounted_mp"
+    else
+        mnt="$(mktemp -d)"
+        if ! as_root mount -o ro "/dev/$part" "$mnt" 2>/dev/null; then
+            rmdir "$mnt" 2>/dev/null || true
+            continue
+        fi
+        did_mount=1
+    fi
+    if [[ -f "$mnt/etc/os-release" ]]; then
+        uuid="$(lsblk -no UUID "/dev/$part" 2>/dev/null | head -1)"
+        label="$(lsblk -no LABEL "/dev/$part" 2>/dev/null | head -1)"
+        if [[ -n "$uuid" && "$uuid" != "$current_uuid" ]]; then
+            kernel="$(find "$mnt/boot" -maxdepth 1 -type f -name 'vmlinuz-*' 2>/dev/null | sort -V | tail -1)"
+            if [[ -n "$kernel" ]]; then
+                kname="${kernel##*/vmlinuz-}"
+                initrd="$mnt/boot/initramfs-$kname.img"
+                [[ -f "$initrd" ]] || initrd="$(find "$mnt/boot" -maxdepth 1 -type f -name 'initramfs-*.img' 2>/dev/null | sort -V | tail -1)"
+                if [[ -f "$initrd" ]]; then
+                    krel="${kernel#"$mnt"}"
+                    irel="${initrd#"$mnt"}"
+                    ucode=""
+                    for u in "$mnt/boot/amd-ucode.img" "$mnt/boot/intel-ucode.img"; do
+                        [[ -f "$u" ]] && { ucode="${u#"$mnt"} "; break; }
+                    done
+                    title="Arch Linux (${label:-$part})"
+                    cat >> "$custom_tmp" <<EOF
 menuentry "$title" --class arch {
     insmod part_gpt
     insmod ext2
@@ -254,13 +271,14 @@ menuentry "$title" --class arch {
     initrd ${ucode}$irel
 }
 EOF
-                    fi
                 fi
             fi
         fi
-        as_root umount "$mnt"
     fi
-    rmdir "$mnt" 2>/dev/null || true
+    if [[ $did_mount == 1 ]]; then
+        as_root umount "$mnt"
+        rmdir "$mnt" 2>/dev/null || true
+    fi
 done < <(lsblk -rno NAME,FSTYPE | awk '$2 == "ext4" { print $1 }' | sort)
 
 as_root install -m 755 "$custom_tmp" /etc/grub.d/40_custom
@@ -271,11 +289,14 @@ as_root grub-install --target=x86_64-efi --efi-directory="$ESP" \
     --bootloader-id=GRUB --recheck 2>&1 | tee -a "$LOG_FILE"
 as_root grub-mkconfig -o /boot/grub/grub.cfg 2>&1 | tee -a "$LOG_FILE"
 
-# 10_linux names the current system "<distributor> Linux". Shorten the menu
-# label only; the entry itself still comes from 10_linux and keeps tracking
-# the installed kernel.
-as_root sed -i 's/Windows 7 Linux/Windows 7/g' /boot/grub/grub.cfg
-as_root sed -i -E "s/menuentry 'Windows 7, with Linux [^']*'/menuentry 'Windows 7'/" /boot/grub/grub.cfg
+# 10_linux names the current system "<distributor> Linux" and emits one entry
+# per installed kernel. Keep the running kernel as "Windows 7" and drop the
+# extra kernel entries. The hook repeats this after a kernel update, because
+# the kernel package regenerates grub.cfg without the rename.
+as_root install -m 755 "$ROOT/assets/win7-grub-postprocess" /usr/local/bin/win7-grub-postprocess
+as_root install -Dm644 "$ROOT/assets/win7-grub.hook" /etc/pacman.d/hooks/99-win7-grub.hook
+printf 'GRUB_POSTPROCESS=/usr/local/bin/win7-grub-postprocess\nGRUB_HOOK=/etc/pacman.d/hooks/99-win7-grub.hook\n' >> "$MANIFEST"
+as_root /usr/local/bin/win7-grub-postprocess || die "Could not rewrite the GRUB menu"
 as_root chmod 644 /boot/grub/grub.cfg
 as_root grub-script-check /boot/grub/grub.cfg || die "The generated GRUB configuration has a syntax error"
 

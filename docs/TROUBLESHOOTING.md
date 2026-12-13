@@ -168,6 +168,63 @@ the session to pick up the new state.
 **Fix:** `10-deps.sh` installs Spectacle. Its desktop file already registers
 `X-KDE-Shortcuts=Print`, so no extra binding is needed.
 
+### A power icon does nothing
+
+**Symptom:** The Ultra Low, Medium or Performance icon shows no change.
+
+**Cause:** `power-profiles-daemon` is missing or stopped, or the desktop file
+was opened in an editor instead of executed.
+
+**Fix:** check the daemon and run the helper directly:
+
+```bash
+pacman -Q power-profiles-daemon
+systemctl status power-profiles-daemon
+~/.local/bin/win7-perf performance
+powerprofilesctl get
+```
+
+If the desktop file shows "Open or Execute?", choose **Execute** once, or see
+[A desktop file asks "Open or Execute?"](#a-desktop-file-asks-open-or-execute).
+
+### Switch Theme does nothing
+
+**Symptom:** The desktop stays light or dark after clicking the icon.
+
+**Cause:** The command ran outside a Plasma session, `plasma-apply-*` is
+missing, or the state file says the other mode.
+
+**Fix:**
+
+```bash
+~/.local/bin/win7-theme-toggle --status
+~/.local/bin/win7-theme-toggle --dark
+kreadconfig6 --file kdeglobals --group General --key ColorScheme
+kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme
+gsettings get org.gnome.desktop.interface color-scheme
+```
+
+Expected dark: `KvDark`, `KvDark`, `'prefer-dark'`. Expected light: `Aero`,
+`Windows7Aero`, `'prefer-light'`. Restart GTK and Qt applications to pick up
+the new palette. SDDM and the `cmd` terminal are intentionally unchanged.
+
+### GRUB shows the old title or extra kernels after an update
+
+**Cause:** A kernel package regenerated `grub.cfg` before the Windows 7
+post-processing ran.
+
+**Fix:**
+
+```bash
+sudo /usr/local/bin/win7-grub-postprocess
+sudo grub-script-check /boot/grub/grub.cfg
+grep -E '^menuentry' /boot/grub/grub.cfg
+ls /etc/pacman.d/hooks/99-win7-grub.hook
+```
+
+The hook repeats the rename after kernel and GRUB transactions. If the script
+is missing, re-run `./install.sh --boot`.
+
 ### Emacs transparency is not blurred
 
 **Symptom:** The Emacs frame has a transparent background and no blur.

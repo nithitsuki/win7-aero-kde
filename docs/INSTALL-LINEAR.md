@@ -54,7 +54,7 @@ directory is never executed.
 ./install.sh --dry-run
 ```
 
-Expected: the help text, then 16 DRY-RUN lines and the closing summary.
+Expected: the help text, then 18 DRY-RUN lines and the closing summary.
 With `--boot` the plan has one more line, for the boot step.
 
 Pitfall: `--dry-run` is not completely dry. It creates
@@ -253,6 +253,32 @@ Pitfalls:
 - If the firmware still starts rEFInd, choose GRUB in the firmware boot menu.
   `sudo efibootmgr` shows the order.
 
+### Desktop tools
+
+The default run also puts four icons on the desktop:
+
+- **Ultra Low Performance** — `power-saver`
+- **Medium Performance** — `balanced`
+- **Performance** — `performance`
+- **Switch Theme** — toggles the Aero light theme and the dark KvDark theme
+
+The power icons call `powerprofilesctl`; no root prompt. The theme switch
+changes the KDE color scheme, Kvantum, GTK3/4, the GTK/COLORFGBG environment
+files and the wallpaper. The dark wallpaper is generated from the light
+Harmony render, so both variants stay the same picture.
+
+Pitfalls:
+
+- If `power-profiles-daemon` is not installed, the power icons only show a
+  notification. Install it with `pacman -S power-profiles-daemon`.
+- The theme switch keeps the Windows 7 panel style (`Seven-Black`) and the
+  SMOD Aero frame. It changes the palette, GTK, Kvantum, wallpaper and
+  environment; it is not a second window-decoration theme.
+- Running applications keep their old palette until they restart. The
+  wallpaper and KDE colours change immediately.
+- The SDDM login screen and the `cmd` terminal keep their Windows 7 look.
+- Use `./install.sh --skip-extras` to leave the desktop unchanged.
+
 ## 5. Verify
 
 ```bash
@@ -266,8 +292,9 @@ Pitfall: the SDDM checks need cached sudo credentials. Run the command in a
 terminal where you entered your password. When sudo is not cached, the step
 skips those two checks with a warning.
 
-When the boot layer is installed, the same command checks the GRUB entries,
-the EFI order, the Plymouth theme and the initramfs.
+The same command checks the performance helpers, the four desktop icons and,
+when the boot layer is installed, the GRUB entries, the EFI order, the
+Plymouth theme and the initramfs.
 
 If a check fails, the check name names the layer. Use
 [DEBUGGING.md](DEBUGGING.md) for the probes and
@@ -310,6 +337,10 @@ Do this after the first login. Each line has an expected result.
 | Run `pkexec /bin/true` | The Windows 7 UAC prompt |
 | Open System Settings | Light sidebar, Segoe UI, smooth text |
 | Reboot | The Windows Boot Manager menu, then the "Starting Windows" splash |
+| Double-click Ultra Low Performance | `powerprofilesctl get` reports `power-saver` |
+| Double-click Medium Performance | `powerprofilesctl get` reports `balanced` |
+| Double-click Performance | `powerprofilesctl get` reports `performance` |
+| Double-click Switch Theme | KDE, GTK, Kvantum and the wallpaper switch; a second click returns to light |
 | Right-click the desktop, Add Widgets | Clock, CPU, Notes, RSS, Slideshow, Picture Puzzle, Calendar, Currency |
 
 ## 8. Optional Windows applications
@@ -354,7 +385,8 @@ ends.
 
 When the boot layer is installed, the uninstaller removes the Plymouth theme,
 the GRUB theme and the GRUB EFI entry, restores the previous boot files, and
-puts the original EFI order back (rEFInd first).
+puts the original EFI order back (rEFInd first). It also removes the
+performance and Switch Theme desktop icons.
 
 ## 11. Pitfall summary
 
@@ -375,6 +407,10 @@ puts the original EFI order back (rEFInd first).
 | GRUB does not start | The firmware still starts rEFInd | Choose GRUB in the firmware boot menu, or check `sudo efibootmgr` |
 | Plymouth shows the text splash | The theme is not in the initramfs | `sudo plymouth-set-default-theme PlymouthVista`, then `sudo mkinitcpio -P` |
 | GRUB rescue prompt | A broken `grub.cfg` | Boot rEFInd, restore the boot files from the oldest backup, then run `sudo grub-mkconfig -o /boot/grub/grub.cfg` |
+| Power icon does nothing | `power-profiles-daemon` is missing or stopped | `sudo pacman -S power-profiles-daemon`, then `systemctl status power-profiles-daemon` |
+| Theme switch does nothing | No Plasma session, or `plasma-apply-*` is missing | Run it from the Plasma session; check `command -v plasma-apply-colorscheme` |
+| GRUB shows "Windows 7 Linux" or extra kernels | A kernel update regenerated `grub.cfg` | `sudo /usr/local/bin/win7-grub-postprocess`, or re-run `./install.sh --boot` |
+| Dark wallpaper is missing | The Harmony render was not created | Run `ROOT="$PWD" bash scripts/80-wallpaper.sh`, then toggle again |
 
 ## 12. Next
 

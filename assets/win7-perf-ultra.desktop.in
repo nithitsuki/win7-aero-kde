@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Ultra Low Performance
+Comment=Switch to the lowest power profile
+Exec=@HOME@/.local/bin/win7-perf ultra-low
+Icon=battery-caution
+Terminal=false
+StartupNotify=false
+Categories=System;
+X-Win7Aero-Installer=true
+X-KDE-Trusted=true

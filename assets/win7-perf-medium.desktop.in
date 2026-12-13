@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Medium Performance
+Comment=Switch to the balanced power profile
+Exec=@HOME@/.local/bin/win7-perf medium
+Icon=battery-good
+Terminal=false
+StartupNotify=false
+Categories=System;
+X-Win7Aero-Installer=true
+X-KDE-Trusted=true

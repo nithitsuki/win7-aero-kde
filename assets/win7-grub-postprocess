@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Keep one Windows 7 Linux entry in the GRUB menu.
+
+grub-mkconfig names the current system "<distributor> Linux", and after a
+kernel update it regenerates the file without the rename. This helper keeps
+the entry for the running kernel, renames it to "Windows 7", and drops the
+extra kernel entries so the menu stays at the four OS choices.
+"""
+import os
+import re
+import subprocess
+import sys
+
+CFG = "/boot/grub/grub.cfg"
+
+
+def running_pkgbase():
+    release = os.uname().release
+    path = f"/usr/lib/modules/{release}/pkgbase"
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        pass
+    try:
+        out = subprocess.check_output(
+            ["pacman", "-Qoq", f"/usr/lib/modules/{release}"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        return out.strip()
+    except Exception:
+        return ""
+
+
+def main():
+    try:
+        with open(CFG, encoding="utf-8") as handle:
+            lines = handle.read().splitlines(keepends=True)
+    except OSError:
+        return 1
+
+    entries = []
+    index = 0
+    while index < len(lines):
+        match = re.match(r"^menuentry\s+'([^']*)'(.*)$", lines[index])
+        if match and "gnu-linux" in match.group(2):
+            start = index
+            end = index + 1
+            while end < len(lines) and lines[end].rstrip() != "}":
+                end += 1
+            if end >= len(lines):
+                index += 1
+                continue
+            kernel = ""
+            for line in lines[start:end + 1]:
+                # Only the real "linux <kernel>" command. The echo line
+                # "Loading Linux ..." must not match.
+                found = re.match(r"\s*linux\s+(\S+)", line)
+                if found:
+                    kernel = found.group(1)
+                    break
+            entries.append({"start": start, "end": end, "kernel": kernel})
+            index = end + 1
+        else:
+            index += 1
+
+    if not entries:
+        return 0
+
+    pkg = running_pkgbase()
+    target = None
+    if pkg:
+        for entry in entries:
+            if entry["kernel"].endswith(f"/vmlinuz-{pkg}"):
+                target = entry
+                break
+    if target is None:
+        target = entries[0]
+
+    removed = {(entry["start"], entry["end"]) for entry in entries if entry is not target}
+    output = []
+    for line_index, line in enumerate(lines):
+        if any(start <= line_index <= end for start, end in removed):
+            continue
+        if line_index == target["start"]:
+            match = re.match(r"^menuentry\s+'[^']*'(.*)$", line)
+            if match:
+                line = "menuentry 'Windows 7'" + match.group(1) + "\n"
+        output.append(line)
+
+    temp = CFG + ".win7.tmp"
+    with open(temp, "w", encoding="utf-8") as handle:
+        handle.writelines(output)
+    os.chmod(temp, 0o644)
+    os.replace(temp, CFG)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -125,6 +125,10 @@ The base conversion is complete without these:
   GRUB and a Windows Boot Manager theme, and puts GRUB first in the EFI boot
   order. rEFInd stays as a fallback. See
   [docs/INSTALL-LINEAR.md](docs/INSTALL-LINEAR.md#boot-screen-optional).
+- **Power profiles and theme switch** — desktop icons for Ultra Low, Medium and
+  Performance (`power-profiles-daemon`), plus a Switch Theme icon that flips
+  KDE, GTK, Kvantum, the wallpaper and the GTK environment between the Aero
+  light theme and the dark KvDark theme. Skip with `--skip-extras`.
 
 ## Verify and uninstall
 

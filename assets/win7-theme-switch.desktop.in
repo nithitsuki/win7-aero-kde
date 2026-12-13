@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Switch Theme
+Comment=Switch between the Windows 7 light and dark themes
+Exec=@HOME@/.local/bin/win7-theme-toggle
+Icon=preferences-desktop-theme-global
+Terminal=false
+StartupNotify=false
+Categories=System;Settings;
+X-Win7Aero-Installer=true
+X-KDE-Trusted=true

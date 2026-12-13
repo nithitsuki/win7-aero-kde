@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Switch the system between the three power profiles shown on the desktop.
+# power-profiles-daemon owns the CPU/platform policy and works without root.
+set -u
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/win7-aero"
+mode="${1:-}"
+
+case "$mode" in
+    status)
+        if command -v powerprofilesctl >/dev/null 2>&1; then
+            powerprofilesctl get 2>/dev/null || true
+        fi
+        exit 0
+        ;;
+    ultra-low|power-saver)
+        profile=power-saver
+        label="Ultra Low Performance"
+        icon=battery-caution
+        ;;
+    medium|balanced)
+        profile=balanced
+        label="Medium Performance"
+        icon=battery-good
+        ;;
+    performance)
+        profile=performance
+        label="Performance"
+        icon=preferences-system-performance
+        ;;
+    *)
+        printf 'Usage: %s {ultra-low|medium|performance|status}\n' "${0##*/}" >&2
+        exit 2
+        ;;
+esac
+
+if ! command -v powerprofilesctl >/dev/null 2>&1; then
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -i "$icon" "$label" "power-profiles-daemon is not installed" 2>/dev/null || true
+    fi
+    printf 'powerprofilesctl is not installed\n' >&2
+    exit 1
+fi
+
+if ! powerprofilesctl set "$profile" 2>/dev/null; then
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -i "$icon" "$label" "Could not apply the $profile profile" 2>/dev/null || true
+    fi
+    printf 'Could not apply the %s profile\n' "$profile" >&2
+    exit 1
+fi
+
+mkdir -p "$state_dir"
+printf '%s\n' "$profile" > "$state_dir/perf"
+
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send -i "$icon" "$label" "Power profile: $profile" 2>/dev/null || true
+fi
+printf '%s\n' "$profile"

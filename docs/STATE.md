@@ -18,6 +18,9 @@ Default `~/.local/share/win7-aero` (`XDG_DATA_HOME`).
 | `src/` | AeroThemePlasma, gadgets, GTK theme, AUR checkout | `--purge` | Kept for a faster rebuild |
 | `wallpapers/` | Harmony source and rendered image | `--purge` | Used by the autostart entry |
 
+The desktop helpers keep their current state in
+`~/.local/state/win7-aero/{theme,perf}` (`XDG_STATE_HOME`).
+
 Manifests:
 
 | File | Meaning |
@@ -29,6 +32,7 @@ Manifests:
 | `gtk-config.recorded` | The GTK step ran and recorded a backup |
 | `capslock.manifest` | The installer added `ctrl:nocaps` |
 | `backup-epoch` | The start of the current backup cycle |
+| `desktop-extras.manifest` | Desktop icons and helpers installed by step 85 |
 | `boot.manifest` | Plymouth and GRUB paths, EFI order before and after, GRUB entry |
 | `boot-grub-created` | `/boot/grub` did not exist before the boot step |
 | `efi-boot-before.txt` | `efibootmgr` output before GRUB was installed |
@@ -70,6 +74,11 @@ Manifests:
 | initramfs hooks | `/etc/mkinitcpio.conf` | `plymouth` after `systemd` | 84 | Restore and rebuild |
 | Lucida Console AA | `/etc/fonts/conf.d/10-lucon_disable_anti_aliasing.conf` | Antialiasing off for Lucida Console | 84 | Remove |
 | EFI boot order | Firmware NVRAM | GRUB first, rEFInd second | 84 | Remove the GRUB entry, restore the order |
+| GRUB postprocess | `/usr/local/bin/win7-grub-postprocess`, `/etc/pacman.d/hooks/99-win7-grub.hook` | Keeps the running kernel as "Windows 7" after updates | 84 | Remove |
+| Performance profiles | `~/.local/bin/win7-perf`, `~/.local/state/win7-aero/perf` | `power-profiles-daemon` mode | 85 | Remove helper; state stays until `--purge` |
+| Theme switch | `~/.local/bin/win7-theme-toggle`, `~/.local/state/win7-aero/theme` | Light or dark | 85 | Remove helper; state stays until `--purge` |
+| Theme environment | `~/.config/environment.d/51-win7-theme.conf`, `~/.config/plasma-workspace/env/51-win7-theme.sh` | `GTK_THEME`, `COLORFGBG` | 85 | Remove |
+| Desktop tools | `~/Desktop/{Ultra Low Performance,Medium Performance,Performance,Switch Theme}.desktop` | Launchers for the profiles and theme switch | 85 | Remove when marked |
 | Wallpaper | `~/.config/autostart/atp-wallpaper.desktop`, `plasma-org.kde...appletsrc` `Image=` | Image path | 80 | Remove autostart, config restored |
 | Fonts | `/usr/share/fonts/win7` | Windows fonts | 30 | Remove |
 | Sounds (ISO) | `~/.local/share/sounds/Windows 7 Original` | WAVs and theme index | 30 | Remove |
@@ -120,8 +129,9 @@ Restored or removed:
 - Files the installer created, from `created-paths.txt`.
 - The Caps Lock mapping and the shortcut helper.
 - The theme files from ATP's install manifests.
-- The boot layer: the Plymouth theme and hook, the GRUB theme and entries, and
-  the previous EFI boot order (rEFInd first).
+- The boot layer: the Plymouth theme and hook, the GRUB theme and entries,
+  the GRUB postprocess hook, and the previous EFI boot order (rEFInd first).
+- The performance and Switch Theme desktop icons and their helpers.
 
 Kept:
 
@@ -153,5 +163,6 @@ replaced.
 | Shortcuts | `scripts/72-shortcuts.sh` |
 | Wallpaper | `scripts/80-wallpaper.sh` |
 | Boot menu and splash (opt-in) | `scripts/84-boot.sh` |
+| Performance and theme desktop tools | `scripts/85-desktop-extras.sh` |
 | Verify | `scripts/90-verify.sh` |
 | Windows applications | `wine/install-apps.sh` |

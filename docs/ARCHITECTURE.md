@@ -10,6 +10,8 @@ components together in the right order and verifies the result.
 ┌──────────────────────────────────────────────────────────────┐
 │ Boot (opt-in) PlymouthVista splash, GRUB, EFI order          │  84-boot
 ├──────────────────────────────────────────────────────────────┤
+│ Desktop tools Power profiles, light/dark switch              │  85-extras
+├──────────────────────────────────────────────────────────────┤
 │ Session      SDDM theme, AeroThemePlasma session             │  60-sddm
 ├──────────────────────────────────────────────────────────────┤
 │ Shell        SevenStart, SevenTasks, panel, Aero decorations │  40-atp, 50-kde
@@ -52,6 +54,8 @@ configured near the end. Each step remains independently skippable.
 | `winver` dialog | LinVer | `48-linver` |
 | Login screen | ATP SDDM theme | `60-sddm` |
 | Boot screen and boot manager | PlymouthVista plus a Windows Boot Manager GRUB theme | `84-boot` |
+| Power plans | Desktop icons calling `power-profiles-daemon` | `85-extras` |
+| Light/dark switch | Aero `KvDark` colour schemes, Kvantum, GTK dark, darkened Harmony wallpaper | `85-extras` |
 | GTK applications | Windows 7 Better GTK2/3/4 theme | `47-gtk` |
 | Notepad, Paint, WordPad, OSK | Windows 7 binaries from the ISO under Wine | `wine/` |
 | Solitaire, FreeCell, Hearts, Spider, Minesweeper, Chess Titans, Mahjong Titans, Purble Place | Original game files from the ISO under Wine | `49-games` |
@@ -79,7 +83,8 @@ configured near the end. Each step remains independently skippable.
 | `scripts/70-konsole.sh` | Command Prompt profile and launcher |
 | `scripts/72-shortcuts.sh` | Meta → SevenStart, PrintScreen → Spectacle |
 | `scripts/80-wallpaper.sh` | Native-resolution Harmony wallpaper and autostart |
-| `scripts/84-boot.sh` | Optional PlymouthVista splash, GRUB entries, Windows Boot Manager theme and EFI order |
+| `scripts/84-boot.sh` | Optional PlymouthVista splash, GRUB entries, Windows Boot Manager theme, EFI order and the post-kernel-update menu hook |
+| `scripts/85-desktop-extras.sh` | Performance profile icons, Switch Theme icon and helpers |
 | `scripts/90-verify.sh` | End-to-end verification |
 | `wine/` | Optional Windows 7 applications layer (independent of the theme) |
 
@@ -97,8 +102,11 @@ configured near the end. Each step remains independently skippable.
 5. `50-kde.sh` writes Plasma/KWin configuration and triggers a live reload.
 6. `84-boot.sh`, only with `--boot`, installs PlymouthVista and GRUB, writes
    the four OS entries, and changes the EFI boot order. It keeps rEFInd as the
-   second entry.
-7. `90-verify.sh` re-reads the resulting configuration and files rather than
+   second entry. The `win7-grub-postprocess` pacman hook keeps the menu at
+   four entries after a kernel update.
+7. `85-desktop-extras.sh` installs the power profile helper, the theme toggle
+   and the four desktop icons.
+8. `90-verify.sh` re-reads the resulting configuration and files rather than
    trusting the exit codes of the earlier steps.
 
 ## Design constraints
@@ -120,6 +128,10 @@ configured near the end. Each step remains independently skippable.
 - **Boot art is upstream art.** The Plymouth theme is PlymouthVista and the
   GRUB theme is Windows-Boot-Manager-Grub-Theme. Both are vendored with their
   source commits in `SOURCE.md`; no boot logo is drawn in this repository.
+- **The dark theme reuses installed pieces.** The switch uses the existing
+  KvDark colour scheme and Kvantum theme, the Windows-7-Better dark GTK CSS,
+  and a darkened copy of the Harmony wallpaper. It does not add a second
+  hand-made theme.
 
 ## Failure handling
 

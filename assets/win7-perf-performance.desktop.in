@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Performance
+Comment=Switch to the performance power profile
+Exec=@HOME@/.local/bin/win7-perf performance
+Icon=preferences-system-performance
+Terminal=false
+StartupNotify=false
+Categories=System;
+X-Win7Aero-Installer=true
+X-KDE-Trusted=true
