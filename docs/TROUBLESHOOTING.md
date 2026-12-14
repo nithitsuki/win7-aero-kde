@@ -405,9 +405,12 @@ ROOT="$PWD" bash scripts/47-gtk.sh
 ```
 
 It replaces the CSD import with the theme's opaque `shared/basic-csd.css`
-and backs up/removes the foreign GTK3 override. Restart the app. To keep the
-glass headerbars, change the import back to `shared/aero-csd.css` in the
-theme and in `~/.config/gtk-4.0/gtk.css`.
+and backs up/removes the foreign GTK3 override. It also appends an opaque
+`window.csd`/`#main-window` rule to the GTK4 user CSS, because apps such as
+Proton VPN force a dark preference and do not paint their own window
+background. Restart the app. To keep the glass headerbars, change the import
+back to `shared/aero-csd.css` in the theme and in
+`~/.config/gtk-4.0/gtk.css`.
 
 ### GTK2 applications ignore the theme
 

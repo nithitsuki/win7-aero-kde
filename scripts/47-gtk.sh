@@ -58,6 +58,7 @@ if [[ -f "$DEST/gtk-3.0/gtk.css" \
     && "$(kread --file gtk-3.0/settings.ini --group Settings --key gtk-font-name 2>/dev/null || true)" == "$GTK_FONT" \
     && $REINSTALL_GTK -ne 1 ]] \
     && csd_is_basic \
+    && grep -q 'win7-csd-opaque' "$HOME/.config/gtk-4.0/gtk.css" \
     && [[ ! -e "$HOME/.config/gtk-3.0/gtk.css" ]]; then
     ok "Windows 7 Better GTK theme is already selected; skipping (use --reinstall-gtk to force)"
     exit 0
@@ -144,6 +145,41 @@ patch_csd() {
 }
 patch_csd "$DEST"
 patch_csd "$HOME/.config/gtk-4.0"
+
+# The basic CSD still leaves the window background transparent for apps that
+# do not paint their own background (Proton VPN is the known case). Force an
+# opaque window and headerbar from the theme's own colours.
+csd_override() {
+    local file="$1"
+    [[ -f "$file" ]] || return 0
+    grep -q 'win7-csd-opaque' "$file" && return 0
+    cat >> "$file" <<'EOF'
+# win7-csd-opaque: Windows 7 uses opaque client-side decorations. Some apps
+# (Proton VPN) do not paint their own window background, so the theme's CSD
+# glass lets the desktop show through the titlebar and rows.
+window#main-window,
+window.csd,
+window.csd.background,
+window.csd > .background {
+  background-color: @theme_bg_color;
+  background-image: none;
+  color: @theme_fg_color;
+}
+window#main-window headerbar,
+window#main-window headerbar.titlebar,
+window.csd headerbar,
+window.csd headerbar.titlebar,
+window.csd .titlebar {
+  background-color: @theme_selected_bg_color;
+  background-image: linear-gradient(to bottom,
+      shade(@theme_selected_bg_color, 0.82),
+      @theme_selected_bg_color);
+  color: @theme_fg_color;
+}
+EOF
+}
+csd_override "$HOME/.config/gtk-4.0/gtk.css"
+csd_override "$HOME/.config/gtk-4.0/gtk-dark.css"
 
 kwrite --file gtk-3.0/settings.ini --group Settings --key gtk-theme-name "$THEME"
 kwrite --file gtk-4.0/settings.ini --group Settings --key gtk-theme-name "$THEME"

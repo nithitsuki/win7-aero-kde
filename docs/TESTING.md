@@ -346,8 +346,10 @@ identical "Windows 7" titles. The fix:
 - A mounted partition is inspected at its existing mountpoint instead of
   being skipped.
 
-The menu is back to exactly Windows 7 (the running `linux-cachyos-eac`),
-Windows 10, Arch Linux (ARCH_MAIN) and Arch Linux (ARCH_ALT_1).
+The menu is back to Windows 7 (the running kernel), Windows 10, Arch Linux
+(ARCH_MAIN), Arch Linux (ARCH_ALT_1), with the user's SystemRescue entries
+preserved. `84-boot.sh` now copies the existing `40_custom` and only appends
+missing entries, instead of overwriting user customisations.
 
 ### GTK transparency (Proton VPN)
 
@@ -366,6 +368,15 @@ up/removes a foreign `~/.config/gtk-3.0/gtk.css`. `90-verify.sh` asserts that
 no `aero-csd` import and no foreign GTK3 override remain. The Windows 7
 colours, font, buttons and window frame are unchanged; only the client-side
 decoration glass is made opaque. Restart the application to load the new CSS.
+
+A second check showed Proton VPN's titlebar still transparent. The app forces
+`gtk_interface_color_scheme=DARK` and the packaged version never adds the
+`proton-app` class its own `.proton-app` stylesheet expects, so the dark CSD
+glass was used. `47-gtk.sh` now appends an opaque `window.csd` and
+`#main-window` rule to both `gtk.css` and `gtk-dark.css` in
+`~/.config/gtk-4.0`, using the theme's `@theme_bg_color` and
+`@theme_selected_bg_color`. The rule is idempotent and verified by
+`win7-csd-opaque`.
 
 ## Known limits
 

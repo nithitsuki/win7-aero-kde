@@ -64,6 +64,8 @@ check "GTK4 theme override" bash -c \
     'test -f "$HOME/.config/gtk-4.0/gtk.css" && test ! -L "$HOME/.config/gtk-4.0/gtk.css"'
 check "GTK CSD is opaque" bash -c \
     '! grep -q "shared/aero-csd.css" "$HOME/.themes/Windows-7-Better/gtk-4.0/gtk.css" "$HOME/.config/gtk-4.0/gtk.css" 2>/dev/null'
+check "GTK opaque CSD override" \
+    grep -q 'win7-csd-opaque' "$HOME/.config/gtk-4.0/gtk.css"
 check "No foreign GTK3 override" test ! -e "$HOME/.config/gtk-3.0/gtk.css"
 check "LinVer" command -v linver
 check "SDDM theme installed" test -f /usr/share/sddm/themes/sddm-theme-mod/Main.qml

@@ -55,7 +55,7 @@ Manifests:
 | Desktop folders | `~/.config/user-dirs.dirs` | `XDG_DESKTOP_DIR` | 55 | Restore |
 | MIME | `~/.config/mimeapps.list` | `x-scheme-handler/file` entries | 55 | Restore |
 | Kvantum | `~/.config/Kvantum/kvantum.kvconfig` | `theme=Windows7Aero` | 50 | Restore |
-| GTK3 and GTK4 | `~/.themes/Windows-7-Better`, `~/.config/gtk-3.0/settings.ini`, `~/.config/gtk-3.0/gtk.css`, `~/.config/gtk-4.0/` | Theme, font, cursor, opaque CSD; a foreign GTK3 override is backed up and removed | 47 | Restore |
+| GTK3 and GTK4 | `~/.themes/Windows-7-Better`, `~/.config/gtk-3.0/settings.ini`, `~/.config/gtk-3.0/gtk.css`, `~/.config/gtk-4.0/` | Theme, font, cursor, opaque CSD, `win7-csd-opaque` window/headerbar rule; a foreign GTK3 override is backed up and removed | 47 | Restore |
 | GTK2 | `~/.gtkrc-2.0` | Theme and font | 47 | Restore |
 | GSettings | `org.gnome.desktop.interface` | GTK theme, font, icon, cursor | 47 | Set previous value |
 | SDDM theme | `/etc/sddm.conf.d/kde_settings.conf` | Theme, cursor, font | 60 | Remove if created, else restore |
@@ -67,7 +67,7 @@ Manifests:
 | Shortcuts | `~/.local/bin/win7-shortcuts`, `~/.local/share/applications/win7-{run,task-manager,system-properties}.desktop`, `~/.config/autostart/win7-shortcuts.desktop` | Meta helper and launchers | 72 | Remove |
 | Session environment | `~/.config/plasma-workspace/env/50-win7-aero.sh` | `QT_QPA_PLATFORMTHEME=kde` | 50 | Remove |
 | GRUB defaults | `/etc/default/grub` | Timeout, `Windows 7` label, theme, quiet splash, GFX modes | 84 | Restore |
-| GRUB custom entries | `/etc/grub.d/40_custom` | Windows 10 and the other Arch roots | 84 | Restore |
+| GRUB custom entries | `/etc/grub.d/40_custom` | Windows 10 and the other Arch roots; existing entries (for example SystemRescue) are preserved | 84 | Restore |
 | GRUB theme | `/boot/grub/themes/windows-boot-manager/` | Windows Boot Manager theme | 84 | Remove if created |
 | Plymouth theme | `/usr/share/plymouth/themes/PlymouthVista/` | Windows 7 boot and shutdown screens | 84 | Remove |
 | Plymouth default | `/etc/plymouth/plymouthd.conf` | `Theme=PlymouthVista` | 84 | Restore |

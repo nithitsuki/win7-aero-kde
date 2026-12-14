@@ -191,10 +191,16 @@ as_root chmod 755 /etc/grub.d/01_win7_theme
 printf 'GRUB_THEME_SCRIPT=/etc/grub.d/01_win7_theme\n' >> "$MANIFEST"
 
 custom_tmp="$(mktemp)"
-cat > "$custom_tmp" <<'EOF'
+if [[ -f /etc/grub.d/40_custom ]]; then
+    # Keep the user's own entries (for example SystemRescue). We only add the
+    # Windows and other-Arch entries that are missing.
+    cp /etc/grub.d/40_custom "$custom_tmp"
+else
+    cat > "$custom_tmp" <<'EOF'
 #!/bin/sh
 exec tail -n +3 "$0"
 EOF
+fi
 
 # Windows: chainload the Microsoft boot manager from whichever ESP has it.
 windows_found=0
@@ -211,7 +217,8 @@ while IFS= read -r part; do
         fi
         did_mount=1
     fi
-    if [[ $windows_found == 0 && -f "$mnt/EFI/Microsoft/Boot/bootmgfw.efi" ]]; then
+    if [[ $windows_found == 0 && -f "$mnt/EFI/Microsoft/Boot/bootmgfw.efi" ]] \
+        && ! grep -q 'menuentry "Windows 10"' "$custom_tmp"; then
         cat >> "$custom_tmp" <<'EOF'
 menuentry "Windows 10" --class windows {
     insmod part_gpt
@@ -261,7 +268,8 @@ while IFS= read -r part; do
                         [[ -f "$u" ]] && { ucode="${u#"$mnt"} "; break; }
                     done
                     title="Arch Linux (${label:-$part})"
-                    cat >> "$custom_tmp" <<EOF
+                    if ! grep -Fq "menuentry \"$title\"" "$custom_tmp"; then
+                        cat >> "$custom_tmp" <<EOF
 menuentry "$title" --class arch {
     insmod part_gpt
     insmod ext2
@@ -271,6 +279,7 @@ menuentry "$title" --class arch {
     initrd ${ucode}$irel
 }
 EOF
+                    fi
                 fi
             fi
         fi

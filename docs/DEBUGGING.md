@@ -235,7 +235,9 @@ sudo lsinitcpio /boot/initramfs-linux-zen.img | grep PlymouthVista
 
 `win7-grub-postprocess` keeps only the running kernel's Linux entry, renames
 it to `Windows 7` and drops the other kernels. The pacman hook runs it after
-kernel and GRUB updates.
+kernel and GRUB updates. The boot step copies the existing
+`/etc/grub.d/40_custom` and only appends the Windows and other-Arch entries
+that are missing, so SystemRescue or other custom entries survive a re-run.
 
 If GRUB fails, boot rEFInd from the firmware menu. It stays in the EFI order
 after GRUB. Restore the pre-boot-layer files from the oldest backup and
