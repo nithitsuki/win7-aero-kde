@@ -33,6 +33,21 @@ if have gsettings && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.des
         || gsettings_selected=0
 fi
 
+# The theme ships aero-csd.css (semitransparent Aero glass) and
+# basic-csd.css (opaque window and headerbar). The Windows 7 desktop uses the
+# opaque variant: a transparent GTK window lets the wallpaper show through,
+# which looks broken in apps that do not draw their own background.
+csd_is_basic() {
+    local f
+    for f in "$DEST/gtk-3.0/gtk.css" "$DEST/gtk-4.0/gtk.css" \
+             "$DEST/gtk-4.0/gtk-dark.css" \
+             "$HOME/.config/gtk-4.0/gtk.css" "$HOME/.config/gtk-4.0/gtk-dark.css"; do
+        [[ -f "$f" ]] || continue
+        grep -q 'shared/aero-csd.css' "$f" && return 1
+    done
+    return 0
+}
+
 if [[ -f "$DEST/gtk-3.0/gtk.css" \
     && -f "$HOME/.config/gtk-4.0/gtk.css" \
     && ! -L "$HOME/.config/gtk-4.0/gtk.css" \
@@ -41,7 +56,9 @@ if [[ -f "$DEST/gtk-3.0/gtk.css" \
     && "$(kread --file gtk-3.0/settings.ini --group Settings --key gtk-theme-name 2>/dev/null || true)" == "$THEME" \
     && "$(kread --file gtk-4.0/settings.ini --group Settings --key gtk-theme-name 2>/dev/null || true)" == "$THEME" \
     && "$(kread --file gtk-3.0/settings.ini --group Settings --key gtk-font-name 2>/dev/null || true)" == "$GTK_FONT" \
-    && $REINSTALL_GTK -ne 1 ]]; then
+    && $REINSTALL_GTK -ne 1 ]] \
+    && csd_is_basic \
+    && [[ ! -e "$HOME/.config/gtk-3.0/gtk.css" ]]; then
     ok "Windows 7 Better GTK theme is already selected; skipping (use --reinstall-gtk to force)"
     exit 0
 fi
@@ -96,6 +113,16 @@ backup_gtk_config() {
 
 backup_gtk_config
 
+# A wallpaper theming tool (iNiR and similar) can leave a full GTK3 colour
+# override at ~/.config/gtk-3.0/gtk.css. It wins over the selected theme and
+# makes GTK3 apps dark or transparent. Back it up and remove it; the theme
+# itself lives in ~/.themes.
+if [[ -f "$HOME/.config/gtk-3.0/gtk.css" ]]; then
+    backup_file "$HOME/.config/gtk-3.0/gtk.css"
+    rm -f "$HOME/.config/gtk-3.0/gtk.css"
+    log "Removed the foreign GTK3 override (~/.config/gtk-3.0/gtk.css)"
+fi
+
 log "Installing Windows 7 Better GTK2/GTK3/GTK4 themes"
 mkdir -p "$HOME/.themes" "$HOME/.config/gtk-4.0"
 rm -rf "$DEST"
@@ -107,6 +134,16 @@ cp -a "$SRC/index.theme" "$SRC/gtk-2.0" "$SRC/gtk-3.0" "$SRC/gtk-4.0" "$DEST/"
 # the other theme.
 find "$HOME/.config/gtk-4.0" -mindepth 1 -maxdepth 1 -type l -delete
 cp -a --remove-destination "$SRC/gtk-4.0/." "$HOME/.config/gtk-4.0/"
+
+# Replace the semitransparent Aero CSD import with the theme's opaque CSD.
+patch_csd() {
+    local root="$1" file
+    while IFS= read -r -d '' file; do
+        sed -i 's|shared/aero-csd.css|shared/basic-csd.css|g' "$file"
+    done < <(find "$root" -maxdepth 2 -type f -name 'gtk*.css' -print0 2>/dev/null)
+}
+patch_csd "$DEST"
+patch_csd "$HOME/.config/gtk-4.0"
 
 kwrite --file gtk-3.0/settings.ini --group Settings --key gtk-theme-name "$THEME"
 kwrite --file gtk-4.0/settings.ini --group Settings --key gtk-theme-name "$THEME"

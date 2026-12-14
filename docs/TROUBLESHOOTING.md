@@ -384,6 +384,31 @@ with ImageMagick. `python3` and `imagemagick` are required.
 
 ## GTK and LinVer
 
+### GTK windows are transparent (headerbar or list rows)
+
+**Symptom:** A GTK application shows the wallpaper through its titlebar or
+content. Proton VPN is a common example.
+
+**Cause:** There are two independent sources:
+
+1. `Windows-7-Better` imports `shared/aero-csd.css`, which is intentionally
+   semitransparent Aero glass. Apps that do not paint their own background let
+   the desktop show through.
+2. A wallpaper theming tool (iNiR) can leave a full GTK3 colour override at
+   `~/.config/gtk-3.0/gtk.css`. That file wins over the selected theme and
+   makes GTK3 apps dark or transparent.
+
+**Fix:** Run the GTK step again:
+
+```bash
+ROOT="$PWD" bash scripts/47-gtk.sh
+```
+
+It replaces the CSD import with the theme's opaque `shared/basic-csd.css`
+and backs up/removes the foreign GTK3 override. Restart the app. To keep the
+glass headerbars, change the import back to `shared/aero-csd.css` in the
+theme and in `~/.config/gtk-4.0/gtk.css`.
+
 ### GTK2 applications ignore the theme
 
 **Symptom:** GTK3/4 apps are themed, GTK2 apps are not.

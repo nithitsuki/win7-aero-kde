@@ -123,6 +123,7 @@ The Qt5 greeter rejects the theme. Use the Qt6 binary for a preview.
 | KGlobalAccel D-Bus call does nothing | No change in `allShortcutInfos` | Four-field action id and flags 4 (`NoAutoloading`) |
 | `kdedefaults` overrides a config | `kreadconfig6` differs from the file | Edit `~/.config/kdedefaults` or re-apply the look-and-feel |
 | Dark GTK theme | `gsettings get org.gnome.desktop.interface gtk-theme` | Run `scripts/47-gtk.sh` after KDE |
+| GTK window is transparent | `grep aero-csd` or `~/.config/gtk-3.0/gtk.css` exists | Run `scripts/47-gtk.sh`; it selects basic-csd and removes the override |
 | ISO hash mismatch | Log says SHA1 mismatch | Delete the cached ISO |
 | Re-run downloads the ISO | Cache empty after a run | Use `--keep-iso` |
 | Games exit in two seconds | `gst-inspect-1.0 asfdemux` | Install `gst-plugins-ugly gst-plugins-bad` |

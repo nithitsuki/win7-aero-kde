@@ -329,6 +329,7 @@ for f in \
     "$HOME/Desktop/Recycle Bin.desktop" \
     "$HOME/.config/Kvantum/kvantum.kvconfig" \
     "$HOME/.config/gtk-3.0/settings.ini" \
+    "$HOME/.config/gtk-3.0/gtk.css" \
     "$HOME/.config/gtk-4.0" \
     "$HOME/.gtkrc-2.0"; do
     restore_one "$f" || true

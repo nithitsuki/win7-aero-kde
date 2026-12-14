@@ -349,6 +349,24 @@ identical "Windows 7" titles. The fix:
 The menu is back to exactly Windows 7 (the running `linux-cachyos-eac`),
 Windows 10, Arch Linux (ARCH_MAIN) and Arch Linux (ARCH_ALT_1).
 
+### GTK transparency (Proton VPN)
+
+Proton VPN 4.20 is GTK4. Its titlebar and country list showed the wallpaper
+through the window. Two causes:
+
+- `Windows-7-Better` imports `shared/aero-csd.css`, which is intentionally
+  semitransparent Aero glass. The theme documents `shared/basic-csd.css` as
+  the opaque alternative.
+- `~/.config/gtk-3.0/gtk.css` had been written by iNiR (Tokyo Night palette)
+  and overrode the Windows 7 theme for GTK3 apps.
+
+Fix: `47-gtk.sh` now copies the theme, swaps `aero-csd.css` for
+`basic-csd.css` in GTK3 and GTK4 (including `~/.config/gtk-4.0`), and backs
+up/removes a foreign `~/.config/gtk-3.0/gtk.css`. `90-verify.sh` asserts that
+no `aero-csd` import and no foreign GTK3 override remain. The Windows 7
+colours, font, buttons and window frame are unchanged; only the client-side
+decoration glass is made opaque. Restart the application to load the new CSS.
+
 ## Known limits
 
 These items come from AeroThemePlasma or from KDE. This repository does not

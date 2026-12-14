@@ -149,6 +149,9 @@ gsettings get org.gnome.desktop.interface gtk-theme
 kreadconfig6 --file gtk-3.0/settings.ini --group Settings --key gtk-theme-name
 kreadconfig6 --file gtk-3.0/settings.ini --group Settings --key gtk-font-name
 grep -E '^gtk-(theme|font)-name' ~/.gtkrc-2.0
+grep -n 'csd.css' ~/.themes/Windows-7-Better/gtk-3.0/gtk.css \
+  ~/.themes/Windows-7-Better/gtk-4.0/gtk.css ~/.config/gtk-4.0/gtk.css 2>/dev/null
+test ! -e ~/.config/gtk-3.0/gtk.css && echo "no foreign GTK3 override"
 ```
 
 ### SDDM

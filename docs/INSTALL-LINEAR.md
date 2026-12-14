@@ -403,6 +403,7 @@ performance and Switch Theme desktop icons.
 | Recycle Bin icon does not open | No systemd user units | Re-run `scripts/55-desktop-trash.sh` after login |
 | Games exit after two seconds | Missing GStreamer codec | Install `gst-plugins-ugly gst-plugins-bad`, re-run the games step |
 | GTK2 check fails | GTK step ran before KDE | Re-run `scripts/47-gtk.sh` after login |
+| GTK titlebar or content shows the wallpaper | `aero-csd.css` is glass; iNiR left a GTK3 override | Run `scripts/47-gtk.sh`, then restart the app |
 | Paint saves cannot be found | The prefix folder was not linked | Re-run `bash wine/install-apps.sh <iso>` |
 | GRUB does not start | The firmware still starts rEFInd | Choose GRUB in the firmware boot menu, or check `sudo efibootmgr` |
 | Plymouth shows the text splash | The theme is not in the initramfs | `sudo plymouth-set-default-theme PlymouthVista`, then `sudo mkinitcpio -P` |

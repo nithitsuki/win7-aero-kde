@@ -55,7 +55,7 @@ Manifests:
 | Desktop folders | `~/.config/user-dirs.dirs` | `XDG_DESKTOP_DIR` | 55 | Restore |
 | MIME | `~/.config/mimeapps.list` | `x-scheme-handler/file` entries | 55 | Restore |
 | Kvantum | `~/.config/Kvantum/kvantum.kvconfig` | `theme=Windows7Aero` | 50 | Restore |
-| GTK3 and GTK4 | `~/.config/gtk-3.0/settings.ini`, `~/.config/gtk-4.0/` | Theme, font, cursor, decoration layout | 47 | Restore |
+| GTK3 and GTK4 | `~/.themes/Windows-7-Better`, `~/.config/gtk-3.0/settings.ini`, `~/.config/gtk-3.0/gtk.css`, `~/.config/gtk-4.0/` | Theme, font, cursor, opaque CSD; a foreign GTK3 override is backed up and removed | 47 | Restore |
 | GTK2 | `~/.gtkrc-2.0` | Theme and font | 47 | Restore |
 | GSettings | `org.gnome.desktop.interface` | GTK theme, font, icon, cursor | 47 | Set previous value |
 | SDDM theme | `/etc/sddm.conf.d/kde_settings.conf` | Theme, cursor, font | 60 | Remove if created, else restore |
